@@ -761,7 +761,7 @@ function showHandResult(winners, desc, net) {
   const tourneyWin = G.format === 'tourney' && G.players.filter(p => p.stack > 0).length === 1 && !heroBust;
   if (G.mode === 'play' && !heroBust && !tourneyWin) {
     result.hidden = true;
-    log(`${winners.includes(hero) ? 'あなたの勝ち' : winners.map(w => w.name).join('・') + 'の勝ち'}（${net >= 0 ? '+' : ''}${fmt(net)}）${desc}`);
+    logLine(`${winners.includes(hero) ? 'あなたの勝ち' : winners.map(w => w.name).join('・') + 'の勝ち'}（${net >= 0 ? '+' : ''}${fmt(net)}）${desc}`);
     G.timer = setTimeout(() => { if (!G.sessionOver) startHand(); }, 2200);
     return;
   }
