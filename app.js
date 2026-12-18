@@ -53,7 +53,7 @@ const RANKS = [
   { name: 'プラチナ', min: 1200, icon: '💎' },
   { name: 'レジェンド', min: 2000, icon: '👑' }
 ];
-const RANK_POINTS = [120, 70, 30, -10, -40, -70];
+const RANK_POINTS = [100, 60, 30, 0, -20, -40];
 function rankState() {
   const now = new Date();
   const season = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
@@ -120,7 +120,7 @@ function renderHome() {
         <div><div class="grade-title">${RANKS[tier].name}　${rst.points}pt</div>
         <div class="note">${rst.season}シーズン・${rst.games}戦${rst.wins}勝${next ? `・${next.name}まであと${next.min - rst.points}pt` : '・最高ランク'}${rst.prev ? `・前シーズン ${rst.prev.points}pt` : ''}</div></div>
       </div>
-      <div class="note">6人トナメ順位でpt変動：1位+120／2位+70／3位+30／4位-10／5位-40／6位-70。上のランクほどCPUが強い。毎月1日に新シーズン。</div>
+      <div class="note">6人トナメ順位でpt変動：1位+100／2位+60／3位+30／4位±0／5位-20／6位-40。上のランクほどCPUが強い。毎月1日に新シーズン。</div>
       <button class="btn btn-primary" id="rank-start" style="width:100%;margin-top:10px">ランク戦を始める</button>
     </div>`;
   $('#rank-start').addEventListener('click', startRanked);
