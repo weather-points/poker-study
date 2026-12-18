@@ -944,6 +944,9 @@ function renderHeroActions() {
     </div>
     <div class="raise-box" id="raise-box" hidden>
       <div class="raise-amount" id="raise-amount"></div>
+      <div class="preset-row">
+        ${[2, 2.5, 3, 4].map(m => `<button class="chip-btn amt-btn" data-mult="${m}">×${m}<br>${fmt(Math.max(minRaiseTo, Math.min(maxRaiseTo, Math.round((G.currentBet > 0 ? G.currentBet : blinds()[1]) * m / 25) * 25)))}</button>`).join('')}
+      </div>
       <input type="range" id="raise-slider" min="${minRaiseTo}" max="${maxRaiseTo}" step="25" value="${minRaiseTo}">
       <div class="preset-row">
         ${[0.33, 0.5, 0.75, 1].map(f => `<button class="chip-btn" data-frac="${f}">ポット${Math.round(f * 100)}%</button>`).join('')}
@@ -967,6 +970,12 @@ function renderHeroActions() {
   if (slider) {
     slider.addEventListener('input', updateRaiseAmount);
     updateRaiseAmount();
+    $$('#raise-box [data-mult]').forEach(b => b.addEventListener('click', () => {
+      const base = G.currentBet > 0 ? G.currentBet : blinds()[1];
+      const target = Math.round(base * Number(b.dataset.mult) / 25) * 25;
+      slider.value = Math.max(minRaiseTo, Math.min(maxRaiseTo, target));
+      updateRaiseAmount();
+    }));
     $$('#raise-box [data-frac]').forEach(b => b.addEventListener('click', () => {
       const target = Math.round((G.currentBet + (snap.pot + toCall) * Number(b.dataset.frac)) / 25) * 25;
       slider.value = Math.max(minRaiseTo, Math.min(maxRaiseTo, target));

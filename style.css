@@ -511,3 +511,4 @@ body:has(#view-home:not([hidden])) #tabbar{display:none}
 #game-log{left:14px;right:14px;bottom:158px;text-align:center}
 #tabbar{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 #tabbar .tab{font-size:11px}
+.raise-box .amt-btn{line-height:1.25;padding:8px 2px;font-weight:800}
