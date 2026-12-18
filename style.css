@@ -369,3 +369,17 @@ input[type=range]{height:36px}
 /* ===== ホーム画面起動時の下余白対策 ===== */
 body{position:fixed;inset:0;height:auto;padding-bottom:0}
 #tabbar{position:static;flex:none}
+
+/* ===== テーブルの重なり解消 ===== */
+#table-wrap{padding:16px 0 12px}
+#board-area{top:45%}
+.seat{width:88px;display:flex;flex-direction:column;align-items:center}
+.seat .scards{order:5;min-height:0;margin-top:2px}
+.seat .pcard.small{width:20px;height:28px}
+.seat .avatar{order:1;width:34px;height:34px;font-size:18px}
+.seat .sname{order:2;line-height:1.25;white-space:nowrap}
+.seat .sstack{order:3;line-height:1.25}
+.seat .sbet{order:4}
+.seat.hero-seat .sstack{display:none}
+#learn-panel .lp-title{font-size:13px;flex-wrap:wrap;row-gap:2px}
+.learn-item .lv{font-size:19px;white-space:nowrap}
