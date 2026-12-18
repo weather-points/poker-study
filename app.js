@@ -782,16 +782,17 @@ function applyAction(seat, action, raiseTo) {
 }
 
 function nextStreet() {
-  // ベットをポットへ
+  // ベットをポットへ（回収演出つき）
+  animateCollectToPot();
   G.players.forEach(p => { G.pot += p.bet; p.bet = 0; p.acted = false; if (!p.folded) p.lastAction = ''; });
   G.currentBet = 0; G.minRaise = G.bb;
   const canAct = inHand().filter(p => !p.allin && p.stack > 0);
   if (G.street === 'river' || canAct.length <= 1 && inHand().length > 1 && G.board.length === 5) {
     showdown(); return;
   }
-  if (G.street === 'preflop') { G.street = 'flop'; G.board.push(G.deck.pop(), G.deck.pop(), G.deck.pop()); }
-  else if (G.street === 'flop') { G.street = 'turn'; G.board.push(G.deck.pop()); }
-  else if (G.street === 'turn') { G.street = 'river'; G.board.push(G.deck.pop()); }
+  if (G.street === 'preflop') { G.street = 'flop'; G.board.push(G.deck.pop(), G.deck.pop(), G.deck.pop()); G.justDealt = 3; }
+  else if (G.street === 'flop') { G.street = 'turn'; G.board.push(G.deck.pop()); G.justDealt = 1; }
+  else if (G.street === 'turn') { G.street = 'river'; G.board.push(G.deck.pop()); G.justDealt = 1; }
   else { showdown(); return; }
   logLine(`${streetName()} ${G.board.map(C.cardStr).join(' ')}（ポット${fmt(G.pot)}）`);
   renderGame();
@@ -854,6 +855,8 @@ function finishHand(winners, desc, winsMap) {
       if (champ) champ.bustRank = 1;
     }
   }
+  const hadBets = G.players.some(p => p.bet > 0) || totalPot() > 0;
+  if (hadBets) animateCollectToPot();
   const net = heroWon - hero.committed;
   logLine(winners.includes(hero) ? `あなたが${fmt(heroWon)}獲得` : `${winners.map(w => w.name).join('・')}が獲得`);
   renderGame();
@@ -890,6 +893,39 @@ function showBlindUp(level, sb, bb) {
   logLine(`ブラインドアップ Lv${level}（${sb}/${bb}）`);
 }
 
+function animateCollectToPot() {
+  const table = $('#game-table');
+  const potEl = $('#pot-label');
+  if (!table || !potEl) return;
+  const bettors = G.players.map((p, seat) => ({ p, seat })).filter(x => x.p.bet > 0);
+  if (!bettors.length) return;
+  const tRect = table.getBoundingClientRect();
+  const pRect = potEl.getBoundingClientRect();
+  const toX = pRect.left + pRect.width / 2 - tRect.left;
+  const toY = pRect.top + pRect.height / 2 - tRect.top;
+  bettors.forEach(({ seat }, bi) => {
+    const seatEl = table.querySelector('.seat.s' + seat);
+    if (!seatEl) return;
+    const sRect = seatEl.getBoundingClientRect();
+    const fromX = sRect.left + sRect.width / 2 - tRect.left;
+    const fromY = sRect.top + sRect.height / 2 - tRect.top;
+    for (let i = 0; i < 6; i++) {
+      const chip = document.createElement('div');
+      chip.className = 'fly-chip collect';
+      chip.style.left = fromX + 'px';
+      chip.style.top = fromY + 'px';
+      table.appendChild(chip);
+      const jx = (Math.random() - 0.5) * 26, jy = (Math.random() - 0.5) * 14;
+      chip.animate([
+        { transform: `translate(calc(-50% + ${jx}px), calc(-50% + ${jy}px)) scale(0.9)`, opacity: 1 },
+        { transform: `translate(calc(-50% + ${(toX - fromX) * 0.55 + jx * 0.5}px), calc(-50% + ${(toY - fromY) * 0.55 - 18}px)) scale(1)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(calc(-50% + ${toX - fromX + jx * 0.4}px), calc(-50% + ${toY - fromY + jy * 0.4}px)) scale(0.55)`, opacity: 0 }
+      ], { duration: 620, delay: bi * 70 + i * 40, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' })
+        .onfinish = () => chip.remove();
+    }
+  });
+}
+
 function animateChipsToWinners(winners, winsMap) {
   const table = $('#game-table');
   const potEl = $('#pot-label');
@@ -918,7 +954,7 @@ function animateChipsToWinners(winners, winsMap) {
         { transform: `translate(calc(-50% + ${jx * 0.4}px), calc(-50% + ${jy - 26}px)) scale(1)`, opacity: 1, offset: 0.25 },
         { transform: `translate(calc(-50% + ${toX - fromX + jx}px), calc(-50% + ${toY - fromY + jy}px)) scale(0.85)`, opacity: 1, offset: 0.85 },
         { transform: `translate(calc(-50% + ${toX - fromX + jx * 0.5}px), calc(-50% + ${toY - fromY + jy * 0.5}px)) scale(0.5)`, opacity: 0 }
-      ], { duration: 950, delay: wi * 150 + i * 45, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' })
+      ], { duration: 950, delay: 550 + wi * 150 + i * 45, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' })
         .onfinish = () => chip.remove();
     }
     if (amount) {
@@ -933,7 +969,7 @@ function animateChipsToWinners(winners, winsMap) {
         { transform: 'translate(-50%, 0) scale(1.1)', opacity: 1, offset: 0.3 },
         { transform: 'translate(-50%, -14px) scale(1)', opacity: 1, offset: 0.8 },
         { transform: 'translate(-50%, -22px)', opacity: 0 }
-      ], { duration: 1800, delay: 500 + wi * 150, easing: 'ease-out', fill: 'forwards' })
+      ], { duration: 1800, delay: 1050 + wi * 150, easing: 'ease-out', fill: 'forwards' })
         .onfinish = () => label.remove();
     }
   });
@@ -1305,7 +1341,15 @@ function renderGame() {
   if (gmHome) gmHome.addEventListener('click', () => { clearTimeout(G.timer); showTab('home'); });
   $('#pot-label').textContent = totalPot() > 0 ? 'ポット ' + fmt(totalPot()) : '';
   $('#street-label').textContent = G.handOver ? '' : streetName();
-  $('#board').innerHTML = [0, 1, 2, 3, 4].map(i => cardHtml(G.board[i])).join('');
+  const dealtFrom = G.board.length - (G.justDealt || 0);
+  $('#board').innerHTML = [0, 1, 2, 3, 4].map(i => {
+    const html = cardHtml(G.board[i]);
+    if (G.board[i] && i >= dealtFrom && G.justDealt) {
+      return html.replace('class="pcard', `class="pcard deal-in" style="animation-delay:${(i - dealtFrom) * 320}ms" data-x="`);
+    }
+    return html;
+  }).join('');
+  G.justDealt = 0;
   $('#seats').innerHTML = G.players.map((p, seat) => {
     const [x, y] = SEAT_POS[seat];
     const showCards = !p.isHero && p.hole.length && !p.folded;
@@ -1318,7 +1362,7 @@ function renderGame() {
       <div class="avatar"><img src="${window.ASSETS[['hero','tarou','hana','goro','miki','shin'][seat]]}" alt=""></div>
       <div class="sname">${esc(p.name)}<span class="spos">${positionOf(seat)}</span></div>
       <div class="sstack">${fmt(p.stack)}</div>
-      ${p.bet > 0 ? `<div class="sbet">${fmt(p.bet)}</div>` : (p.lastAction ? `<div class="sbet">${esc(p.lastAction)}</div>` : '')}
+      ${p.bet > 0 ? `<div class="chip-stack">${'<span></span>'.repeat(Math.min(6, 1 + Math.floor(p.bet / Math.max(1, G.bb))))}</div><div class="sbet">${fmt(p.bet)}</div>` : (p.lastAction ? `<div class="sbet">${esc(p.lastAction)}</div>` : '')}
     </div>`;
   }).join('');
   const hero = G.players[0];
