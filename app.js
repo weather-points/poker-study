@@ -843,6 +843,7 @@ function finishHand(winners, desc, winsMap) {
   const net = heroWon - hero.committed;
   logLine(winners.includes(hero) ? `あなたが${fmt(heroWon)}獲得` : `${winners.map(w => w.name).join('・')}が獲得`);
   renderGame();
+  animateChipsToWinners(winners, winsMap);
   // 記録保存
   const results = store.get('gameResults', []);
   results.push({ mode: G.mode, format: G.format, net, at: nowStr() });
@@ -857,6 +858,55 @@ function finishHand(winners, desc, winsMap) {
     store.set('reviews', reviews.slice(-50));
   }
   showHandResult(winners, desc, net);
+}
+
+function animateChipsToWinners(winners, winsMap) {
+  const table = $('#game-table');
+  const potEl = $('#pot-label');
+  if (!table || !potEl) return;
+  const tRect = table.getBoundingClientRect();
+  const pRect = potEl.getBoundingClientRect();
+  const fromX = pRect.left + pRect.width / 2 - tRect.left;
+  const fromY = pRect.top + pRect.height / 2 - tRect.top;
+  winners.forEach((w, wi) => {
+    const seatEl = table.querySelector('.seat.s' + G.players.indexOf(w));
+    if (!seatEl) return;
+    seatEl.classList.add('winner-glow');
+    const sRect = seatEl.getBoundingClientRect();
+    const toX = sRect.left + sRect.width / 2 - tRect.left;
+    const toY = sRect.top + 24 - tRect.top;
+    const amount = winsMap ? (winsMap.get(w) || 0) : null;
+    for (let i = 0; i < 12; i++) {
+      const chip = document.createElement('div');
+      chip.className = 'fly-chip';
+      chip.style.left = fromX + 'px';
+      chip.style.top = fromY + 'px';
+      table.appendChild(chip);
+      const jx = (Math.random() - 0.5) * 36, jy = (Math.random() - 0.5) * 20;
+      chip.animate([
+        { transform: 'translate(-50%,-50%) scale(0.6)', opacity: 0 },
+        { transform: `translate(calc(-50% + ${jx * 0.4}px), calc(-50% + ${jy - 26}px)) scale(1)`, opacity: 1, offset: 0.25 },
+        { transform: `translate(calc(-50% + ${toX - fromX + jx}px), calc(-50% + ${toY - fromY + jy}px)) scale(0.85)`, opacity: 1, offset: 0.85 },
+        { transform: `translate(calc(-50% + ${toX - fromX + jx * 0.5}px), calc(-50% + ${toY - fromY + jy * 0.5}px)) scale(0.5)`, opacity: 0 }
+      ], { duration: 950, delay: wi * 150 + i * 45, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' })
+        .onfinish = () => chip.remove();
+    }
+    if (amount) {
+      const label = document.createElement('div');
+      label.className = 'win-amount';
+      label.textContent = '+' + fmt(amount);
+      label.style.left = toX + 'px';
+      label.style.top = (toY - 34) + 'px';
+      table.appendChild(label);
+      label.animate([
+        { transform: 'translate(-50%, 6px) scale(0.8)', opacity: 0 },
+        { transform: 'translate(-50%, 0) scale(1.1)', opacity: 1, offset: 0.3 },
+        { transform: 'translate(-50%, -14px) scale(1)', opacity: 1, offset: 0.8 },
+        { transform: 'translate(-50%, -22px)', opacity: 0 }
+      ], { duration: 1800, delay: 500 + wi * 150, easing: 'ease-out', fill: 'forwards' })
+        .onfinish = () => label.remove();
+    }
+  });
 }
 
 function gradeBadge(g) {
