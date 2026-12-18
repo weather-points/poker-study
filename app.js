@@ -689,6 +689,7 @@ function startHand() {
   G.street = 'preflop';
   G.decisions = [];
   G.handOver = false;
+  G.pendingCollect = null;
   G.vpipCounted = false; G.pfrCounted = false;
   G.players.forEach(p => {
     p.hole = p.stack > 0 ? [deck.pop(), deck.pop()] : [];
@@ -808,6 +809,7 @@ function streetName() {
 }
 
 function showdown() {
+  G.pendingCollect = G.players.map((p, seat) => seat).filter(seat => G.players[seat].bet > 0);
   G.players.forEach(p => { G.pot += p.bet; p.bet = 0; });
   // サイドポット計算
   const contenders = inHand();
@@ -837,6 +839,9 @@ function showdown() {
 }
 
 function finishHand(winners, desc, winsMap) {
+  const collectSeats = G.pendingCollect || G.players.map((p, seat) => seat).filter(seat => G.players[seat].bet > 0);
+  G.pendingCollect = null;
+  const potTotal = totalPot();
   G.handOver = true;
   clearTimeout(G.timer);
   const hero = G.players[0];
@@ -855,12 +860,18 @@ function finishHand(winners, desc, winsMap) {
       if (champ) champ.bustRank = 1;
     }
   }
-  const hadBets = G.players.some(p => p.bet > 0) || totalPot() > 0;
-  if (hadBets) animateCollectToPot();
   const net = heroWon - hero.committed;
   logLine(winners.includes(hero) ? `あなたが${fmt(heroWon)}獲得` : `${winners.map(w => w.name).join('・')}が獲得`);
   renderGame();
-  animateChipsToWinners(winners, winsMap);
+  // 回収→配布の演出中はポット表示を残す（renderGameで0表示になるため）
+  const potEl = $('#pot-label');
+  if (potEl && potTotal > 0) {
+    potEl.textContent = 'ポット ' + fmt(potTotal);
+    const handAtFinish = G.handNum;
+    setTimeout(() => { if (G.handOver && G.handNum === handAtFinish) potEl.textContent = ''; }, 650);
+  }
+  if (collectSeats.length) animateCollectToPot(collectSeats);
+  animateChipsToWinners(winners, winsMap, potTotal);
   // 記録保存
   const results = store.get('gameResults', []);
   results.push({ mode: G.mode, format: G.format, net, at: nowStr() });
@@ -893,11 +904,12 @@ function showBlindUp(level, sb, bb) {
   logLine(`ブラインドアップ Lv${level}（${sb}/${bb}）`);
 }
 
-function animateCollectToPot() {
+function animateCollectToPot(seats) {
   const table = $('#game-table');
   const potEl = $('#pot-label');
   if (!table || !potEl) return;
-  const bettors = G.players.map((p, seat) => ({ p, seat })).filter(x => x.p.bet > 0);
+  const bettors = (seats || G.players.map((p, seat) => seat).filter(seat => G.players[seat].bet > 0))
+    .map(seat => ({ p: G.players[seat], seat }));
   if (!bettors.length) return;
   const tRect = table.getBoundingClientRect();
   const pRect = potEl.getBoundingClientRect();
@@ -926,7 +938,7 @@ function animateCollectToPot() {
   });
 }
 
-function animateChipsToWinners(winners, winsMap) {
+function animateChipsToWinners(winners, winsMap, potTotal) {
   const table = $('#game-table');
   const potEl = $('#pot-label');
   if (!table || !potEl) return;
@@ -941,7 +953,7 @@ function animateChipsToWinners(winners, winsMap) {
     const sRect = seatEl.getBoundingClientRect();
     const toX = sRect.left + sRect.width / 2 - tRect.left;
     const toY = sRect.top + 24 - tRect.top;
-    const amount = winsMap ? (winsMap.get(w) || 0) : null;
+    const amount = winsMap ? (winsMap.get(w) || 0) : potTotal;
     for (let i = 0; i < 12; i++) {
       const chip = document.createElement('div');
       chip.className = 'fly-chip';
@@ -969,7 +981,7 @@ function animateChipsToWinners(winners, winsMap) {
         { transform: 'translate(-50%, 0) scale(1.1)', opacity: 1, offset: 0.3 },
         { transform: 'translate(-50%, -14px) scale(1)', opacity: 1, offset: 0.8 },
         { transform: 'translate(-50%, -22px)', opacity: 0 }
-      ], { duration: 1800, delay: 1050 + wi * 150, easing: 'ease-out', fill: 'forwards' })
+      ], { duration: 1500, delay: 950 + wi * 150, easing: 'ease-out', fill: 'forwards' })
         .onfinish = () => label.remove();
     }
   });
@@ -999,7 +1011,7 @@ function showHandResult(winners, desc, net) {
   if (G.mode === 'play' && !heroBust && !tourneyWin) {
     result.hidden = true;
     logLine(`${winners.includes(hero) ? 'あなたの勝ち' : winners.map(w => w.name).join('・') + 'の勝ち'}（${net >= 0 ? '+' : ''}${fmt(net)}）${desc}`);
-    G.timer = setTimeout(() => { if (!G.sessionOver) startHand(); }, 2200);
+    G.timer = setTimeout(() => { if (!G.sessionOver) startHand(); }, 2600);
     return;
   }
   result.innerHTML = `

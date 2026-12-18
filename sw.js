@@ -1,14 +1,14 @@
 'use strict';
 /* オフラインキャッシュ（相対パス、サブパス配信対応） */
-const CACHE = 'poker-pwa-v52';
+const CACHE = 'poker-pwa-v53';
 const ASSETS = [
   './',
   'index.html',
-  'style.css?v=52',
-  'core.js?v=52',
-  'app.js?v=52',
+  'style.css?v=53',
+  'core.js?v=53',
+  'app.js?v=53',
   'manifest.json',
-  'assets.js?v=52',
+  'assets.js?v=53',
 ];
 self.addEventListener('install', event => {
   event.waitUntil(
