@@ -1023,8 +1023,23 @@ function renderGame() {
   if (!G) return;
   const [sb, bb] = blinds();
   $('#game-info').innerHTML = `
+    <span class="game-menu-wrap"><button id="game-menu-btn" aria-label="メニュー">⋮</button>
+      <span class="game-menu" id="game-menu" hidden>
+        <button id="gm-exit">退出して総評を見る</button>
+        ${G.mode === 'training' ? `<button id="gm-learn">学習表示 ${G.learnOn ? 'OFF' : 'ON'}にする</button>` : ''}
+        <button id="gm-home">ホームに戻る</button>
+      </span>
+    </span>
     <span>${G.mode === 'training' ? '🎯 トレーニング' : '🃏 プレイ'}・${G.format === 'cash' ? 'キャッシュ' : 'トーナメント'}</span>
     <span class="gold">ハンド${G.handNum}　${sb}/${bb}</span>`;
+  const gmBtn = $('#game-menu-btn');
+  if (gmBtn) gmBtn.addEventListener('click', () => { $('#game-menu').hidden = !$('#game-menu').hidden; });
+  const gmExit = $('#gm-exit');
+  if (gmExit) gmExit.addEventListener('click', () => endSession('セッション終了'));
+  const gmLearn = $('#gm-learn');
+  if (gmLearn) gmLearn.addEventListener('click', () => { G.learnOn = !G.learnOn; renderGame(); });
+  const gmHome = $('#gm-home');
+  if (gmHome) gmHome.addEventListener('click', () => { clearTimeout(G.timer); showTab('home'); });
   $('#pot-label').textContent = totalPot() > 0 ? 'ポット ' + fmt(totalPot()) : '';
   $('#street-label').textContent = G.handOver ? '' : streetName();
   $('#board').innerHTML = [0, 1, 2, 3, 4].map(i => cardHtml(G.board[i])).join('');
