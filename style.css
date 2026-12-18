@@ -832,3 +832,7 @@ body{padding-top:0}
 /* 下の余白対策：dvhではなく画面全体の高さに合わせる */
 html,body{height:100%}
 body{height:-webkit-fill-available;max-height:none;padding-bottom:0}
+
+/* ホーム画面起動時：実画面高さに合わせ、下帯を消す */
+body{height:auto;max-height:none}
+#view-game{padding-top:env(safe-area-inset-top)}
