@@ -572,11 +572,11 @@ function renderCalc(body) {
 
 // ---------- 対戦 ----------
 const BOT_DEFS = [
-  { name: 'タロウ', avatar: '🦊', loose: 1.05, agg: 1.05 },
-  { name: 'ハナ', avatar: '🐰', loose: 0.95, agg: 0.95 },
-  { name: 'ゴロー', avatar: '🦁', loose: 1.1, agg: 1.1 },
-  { name: 'ミキ', avatar: '🐱', loose: 0.95, agg: 1.0 },
-  { name: 'シン', avatar: '🦉', loose: 0.92, agg: 0.95 }
+  { name: 'タロウ', avatar: 'タ', loose: 1.05, agg: 1.05 },
+  { name: 'ハナ', avatar: 'ハ', loose: 0.95, agg: 0.95 },
+  { name: 'ゴロー', avatar: 'ゴ', loose: 1.1, agg: 1.1 },
+  { name: 'ミキ', avatar: 'ミ', loose: 0.95, agg: 1.0 },
+  { name: 'シン', avatar: 'シ', loose: 0.92, agg: 0.95 }
 ];
 const POS_NAMES = ['BTN', 'SB', 'BB', 'UTG', 'MP', 'CO']; // ボタンからの相対
 const TOURNEY_LEVELS = [[25, 50], [50, 100], [75, 150], [100, 200], [150, 300], [200, 400], [300, 600], [400, 800], [600, 1200], [800, 1600]];
@@ -624,7 +624,7 @@ function renderGameSetup() {
 function startSession(format, learnOn) {
   G = {
     mode: gameMode, format, learnOn, sessionOver: false,
-    players: [{ name: 'あなた', avatar: '😎', stack: 10000, isHero: true, loose: 1, agg: 1 }]
+    players: [{ name: 'あなた', avatar: 'あ', stack: 10000, isHero: true, loose: 1, agg: 1 }]
       .concat(BOT_DEFS.map(b => ({ ...b, stack: 10000, isHero: false }))),
     button: Math.floor(Math.random() * 6),
     handNum: 0, board: [], pot: 0, street: 'preflop',
@@ -1088,9 +1088,9 @@ function renderHeroActions() {
         ? [2, 2.5, 3].map((m, i) => `<button class="fan-mult fm${i}" data-mult="${m}">×${m}<br>${fmt(multAmt(m))}</button>`).join('')
         : [0.33, 0.5, 0.75].map((f, i) => `<button class="fan-mult fm${i}" data-pot="${f}">${Math.round(f * 100)}%<br>${fmt(potAmt(f))}</button>`).join('')) : ''}
       <div class="fan-main">
-        ${toCall > 0 ? `<button class="fan-half fan-fold" id="act-fold">フォールド</button>` : ''}
+        ${toCall > 0 ? `<button class="fan-half fan-fold" id="act-fold">FOLD<br><small>フォールド</small></button>` : ''}
         ${toCall === 0
-          ? `<button class="fan-half fan-call" id="act-check">チェック</button>`
+          ? `<button class="fan-half fan-call" id="act-check">CHECK<br><small>チェック</small></button>`
           : `<button class="fan-half fan-call" id="act-call">コール<br>+${fmt(Math.min(toCall, hero.stack))}</button>`}
       </div>
       ${canRaise ? `<button class="fan-raise" id="act-raise-open">∧<br>${toCall > 0 ? 'レイズ' : 'ベット'}</button>` : ''}
