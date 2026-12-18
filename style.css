@@ -516,3 +516,16 @@ body:has(#view-home:not([hidden])) #tabbar{display:none}
 /* ===== 縦スライダー ===== */
 .raise-box{padding-right:72px}
 .raise-box input[type=range]{position:absolute;right:22px;top:44px;width:36px;height:190px;writing-mode:vertical-lr;direction:rtl;-webkit-appearance:slider-vertical;appearance:slider-vertical}
+
+/* ===== 学習表示の文字色 ===== */
+#learn-panel{background:rgba(8,32,52,.96);color:#fff}
+#learn-panel .lp-title{color:#ffd54f}
+.learn-item{background:rgba(255,255,255,.12)}
+.learn-item .lv{color:#fff}
+.learn-item .ll{color:#bfe3ff}
+#game-table:has(#learn-panel:not([hidden])) #table-wrap{inset:158px 0 0 0}
+#hero-meta{color:#fff}
+#hero-meta .hm-name{color:#fff}
+#hero-meta .hm-hand{color:#bfe3ff}
+#action-panel .act-btn{flex:none;width:90px;height:90px;white-space:nowrap;font-size:15px}
+#action-panel .act-call,#action-panel .act-check{width:102px;height:102px}
