@@ -646,10 +646,10 @@ function activePlayers() { return G.players.filter(p => p.stack > 0 || p.committ
 function inHand() { return G.players.filter(p => !p.folded); }
 function positionOf(seat) {
   // 飛んだ（持ち点0）プレイヤーはポジションから除外する
-  if (G.players[seat].stack <= 0 && G.players[seat].committed <= 0) return '飛び';
+  if (G.players[seat].stack <= 0 && G.players[seat].committed <= 0) return G.players[seat].bustRank ? G.players[seat].bustRank + '位' : '脱落';
   const aliveOrder = seatOrderFrom(G.button).filter(i => G.players[i].stack > 0 || G.players[i].committed > 0);
   const idx = aliveOrder.indexOf(seat);
-  if (idx < 0) return '飛び';
+  if (idx < 0) return G.players[seat].bustRank ? G.players[seat].bustRank + '位' : '脱落';
   if (aliveOrder.length === 2) return idx === 0 ? 'BTN' : 'BB';
   const names = ['BTN', 'SB', 'BB', 'UTG', 'MP', 'CO'].slice(0, aliveOrder.length);
   // 残り人数が少ない時はUTG側から詰める（例: 5人ならBTN/SB/BB/UTG/CO）
@@ -678,6 +678,9 @@ function startHand() {
   // ボタンを次の生存者へ
   do { G.button = (G.button + 1) % 6; } while (G.players[G.button].stack <= 0);
   const [sb, bb] = blinds();
+  const levelNow = G.format === 'tourney' ? Math.min(TOURNEY_LEVELS.length - 1, Math.floor((G.handNum - 1) / 6)) : 0;
+  const blindUp = G.format === 'tourney' && G.level !== undefined && levelNow > G.level;
+  G.level = levelNow;
   G.sb = sb; G.bb = bb;
   const deck = C.shuffle(C.newDeck());
   G.deck = deck;
@@ -705,6 +708,7 @@ function startHand() {
   G.toAct = nextActor(bbSeat);
   logLine(`--- ハンド${G.handNum}（${sb}/${bb}）あなたは${positionOf(0)} ---`);
   renderGame();
+  if (blindUp) showBlindUp(levelNow + 1, sb, bb);
   advance();
 }
 function seatOrderFrom(button) { return [0, 1, 2, 3, 4, 5].map(i => (button + i) % 6); }
@@ -840,6 +844,16 @@ function finishHand(winners, desc, winsMap) {
   else if (!winsMap) winners[0].stack += totalPot();
   G.pot = 0;
   G.players.forEach(p => p.bet = 0);
+  if (G.format === 'tourney') {
+    const aliveCount = G.players.filter(p => p.stack > 0).length;
+    const newlyBusted = G.players.filter(p => p.stack <= 0 && !p.bustRank)
+      .sort((a, b) => b.committed - a.committed);
+    newlyBusted.forEach((p, i) => { p.bustRank = aliveCount + 1 + i; });
+    if (aliveCount === 1) {
+      const champ = G.players.find(p => p.stack > 0);
+      if (champ) champ.bustRank = 1;
+    }
+  }
   const net = heroWon - hero.committed;
   logLine(winners.includes(hero) ? `あなたが${fmt(heroWon)}獲得` : `${winners.map(w => w.name).join('・')}が獲得`);
   renderGame();
@@ -858,6 +872,22 @@ function finishHand(winners, desc, winsMap) {
     store.set('reviews', reviews.slice(-50));
   }
   showHandResult(winners, desc, net);
+}
+
+function showBlindUp(level, sb, bb) {
+  const table = $('#game-table');
+  if (!table) return;
+  const el = document.createElement('div');
+  el.className = 'blind-up';
+  el.innerHTML = `<div class="bu-title">ブラインドアップ</div><div class="bu-sub">Lv${level}　${fmt(sb)} / ${fmt(bb)}</div>`;
+  table.appendChild(el);
+  el.animate([
+    { transform: 'translate(-50%,-50%) scale(0.7)', opacity: 0 },
+    { transform: 'translate(-50%,-50%) scale(1.05)', opacity: 1, offset: 0.18 },
+    { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.75 },
+    { transform: 'translate(-50%,-58%) scale(0.96)', opacity: 0 }
+  ], { duration: 2300, easing: 'ease-out', fill: 'forwards' }).onfinish = () => el.remove();
+  logLine(`ブラインドアップ Lv${level}（${sb}/${bb}）`);
 }
 
 function animateChipsToWinners(winners, winsMap) {

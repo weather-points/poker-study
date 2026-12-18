@@ -780,3 +780,12 @@ body{background:radial-gradient(120% 60% at 50% 0%,#16233d 0%,#0b1220 55%)}
 .win-amount{position:absolute;pointer-events:none;z-index:56;font-size:22px;font-weight:900;color:#ffd75e;
   text-shadow:0 2px 6px #000,0 0 14px rgba(227,179,65,.8);white-space:nowrap}
 .seat.winner-glow .avatar{box-shadow:0 0 0 3px #ffd75e,0 0 22px 6px rgba(255,215,94,.75)!important}
+
+/* ブラインドアップ告知 */
+.blind-up{position:absolute;left:50%;top:42%;z-index:70;pointer-events:none;text-align:center;
+  background:linear-gradient(180deg,rgba(20,28,48,.96),rgba(10,14,26,.96));
+  border:2px solid #e3b341;border-radius:18px;padding:18px 34px;
+  box-shadow:0 10px 40px rgba(0,0,0,.7),0 0 30px rgba(227,179,65,.35)}
+.bu-title{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:26px;font-weight:800;letter-spacing:.12em;
+  background:linear-gradient(180deg,#ffe9a8,#e3b341);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bu-sub{margin-top:6px;font-size:19px;font-weight:800;color:#f5eeda}
