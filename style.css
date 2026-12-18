@@ -824,3 +824,7 @@ body{position:fixed;inset:0;height:100dvh;max-height:100dvh}
 
 /* ステータスバーに被らないよう上部セーフエリア */
 body{padding-top:env(safe-area-inset-top)}
+
+/* 上部余白の二重掛けを解消：セーフエリアはアプリバー側だけ */
+body{padding-top:0}
+#appbar{padding-top:calc(10px + env(safe-area-inset-top))}
