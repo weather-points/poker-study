@@ -160,7 +160,7 @@ function renderHome() {
   const next = RANKS[tier + 1];
   $('#home-rank').innerHTML = `
     <div class="card grade-card">
-      <div class="grade-head"><div class="grade-badge rank-badge">${RANKS[tier].icon}</div>
+      <div class="grade-head"><img class="rank-emblem" src="${window.ASSETS.shield}" alt="">
         <div><div class="grade-title">${RANKS[tier].name}　${rst.points}pt</div>
         <div class="note">${rst.season}シーズン・${rst.games}戦${rst.wins}勝${next ? `・${next.name}まであと${next.min - rst.points}pt` : '・最高ランク'}${rst.prev ? `・前シーズン ${rst.prev.points}pt` : ''}</div></div>
       </div>
@@ -1226,7 +1226,7 @@ function renderGame() {
       <div class="scards">${showCards
         ? (reveal ? p.hole.map(c => cardHtml(c, true)).join('') : '<div class="pcard small back"></div><div class="pcard small back"></div>')
         : ''}</div>
-      <div class="avatar">${p.avatar}</div>
+      <div class="avatar"><img src="${window.ASSETS[['hero','tarou','hana','goro','miki','shin'][seat]]}" alt=""></div>
       <div class="sname">${esc(p.name)}<span class="spos">${positionOf(seat)}</span></div>
       <div class="sstack">${fmt(p.stack)}</div>
       ${p.bet > 0 ? `<div class="sbet">${fmt(p.bet)}</div>` : (p.lastAction ? `<div class="sbet">${esc(p.lastAction)}</div>` : '')}
@@ -1297,3 +1297,5 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => { /* オフライン対応なしでも動作 */ });
   });
 }
+
+var _ht=document.getElementById('hero-trophy'); if(_ht&&window.ASSETS) _ht.src=window.ASSETS.trophy;
