@@ -1353,17 +1353,24 @@ function renderGame() {
   if (gmHome) gmHome.addEventListener('click', () => { clearTimeout(G.timer); showTab('home'); });
   $('#pot-label').textContent = totalPot() > 0 ? 'ポット ' + fmt(totalPot()) : '';
   $('#street-label').textContent = G.handOver ? '' : streetName();
-  const boardSig = G.handNum + ':' + G.board.map(c => C.cardStr(c)).join(',');
-  if (G._boardSig !== boardSig) {
-    G._boardSig = boardSig;
-    const dealtFrom = G.board.length - (G.justDealt || 0);
-    $('#board').innerHTML = [0, 1, 2, 3, 4].map(i => {
-      const html = cardHtml(G.board[i]);
-      if (G.board[i] && i >= dealtFrom && G.justDealt) {
-        return html.replace('class="pcard', `class="pcard deal-in" style="animation-delay:${(i - dealtFrom) * 380}ms" data-x="`);
-      }
-      return html;
-    }).join('');
+  // ボードは差分だけ更新（既存カードを描き直すと変わったように見えるため）
+  const boardEl = $('#board');
+  if (boardEl.children.length !== 5) {
+    boardEl.innerHTML = [0, 1, 2, 3, 4].map(() => '<div class="pcard empty"></div>').join('');
+    G._boardCards = [null, null, null, null, null];
+  }
+  const dealtFrom = G.board.length - (G.justDealt || 0);
+  for (let i = 0; i < 5; i++) {
+    const sig = G.board[i] ? C.cardStr(G.board[i]) + '@' + G.handNum : 'empty@' + G.handNum;
+    if (G._boardCards[i] === sig) continue;
+    G._boardCards[i] = sig;
+    let html = cardHtml(G.board[i]);
+    if (G.board[i] && i >= dealtFrom && G.justDealt) {
+      html = html.replace('class="pcard', `class="pcard deal-in" style="animation-delay:${(i - dealtFrom) * 380}ms" data-x="`);
+    }
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    boardEl.replaceChild(tmp.firstChild, boardEl.children[i]);
   }
   G.justDealt = 0;
   $('#seats').innerHTML = G.players.map((p, seat) => {
