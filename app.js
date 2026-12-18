@@ -460,11 +460,11 @@ function renderCalc(body) {
 
 // ---------- 対戦 ----------
 const BOT_DEFS = [
-  { name: 'タロウ', avatar: '🦊', loose: 1.15, agg: 1.2 },
-  { name: 'ハナ', avatar: '🐰', loose: 0.85, agg: 0.8 },
-  { name: 'ゴロー', avatar: '🦁', loose: 1.3, agg: 1.5 },
+  { name: 'タロウ', avatar: '🦊', loose: 1.05, agg: 1.05 },
+  { name: 'ハナ', avatar: '🐰', loose: 0.95, agg: 0.95 },
+  { name: 'ゴロー', avatar: '🦁', loose: 1.1, agg: 1.1 },
   { name: 'ミキ', avatar: '🐱', loose: 0.95, agg: 1.0 },
-  { name: 'シン', avatar: '🦉', loose: 0.75, agg: 0.9 }
+  { name: 'シン', avatar: '🦉', loose: 0.92, agg: 0.95 }
 ];
 const POS_NAMES = ['BTN', 'SB', 'BB', 'UTG', 'MP', 'CO']; // ボタンからの相対
 const TOURNEY_LEVELS = [[25, 50], [50, 100], [75, 150], [100, 200], [150, 300], [200, 400], [300, 600], [400, 800], [600, 1200], [800, 1600]];
@@ -851,39 +851,49 @@ function botAct(seat) {
   const p = G.players[seat];
   const toCall = Math.max(0, G.currentBet - p.bet);
   const pot = totalPot();
-  const eq = botEquity(p) + (Math.random() - 0.5) * 0.08;
+  const opponents = Math.max(1, inHand().filter(q => q !== p).length);
+  // 多人数では勝率を割り引く（GTO近似）
+  const rawEq = botEquity(p);
+  const eq = Math.pow(rawEq, Math.sqrt(opponents)) + (Math.random() - 0.5) * 0.04;
   const pos = positionOf(seat);
   const cls = C.handClass(p.hole[0], p.hole[1]);
   const maxRaiseTo = p.bet + p.stack;
+  const raiseTo = target => applyAction(seat, 'raise', Math.min(maxRaiseTo, Math.max(G.currentBet + G.minRaise, Math.round(target / 25) * 25)));
 
   if (G.street === 'preflop' && G.currentBet <= G.bb && toCall <= G.bb) {
-    // 誰もレイズしていない
     const inRange = (C.OPEN_RANGE_SETS[pos] || C.OPEN_RANGE_SETS.BTN).has(cls);
-    if (inRange && Math.random() < 0.92) {
-      const size = Math.min(maxRaiseTo, Math.max(G.currentBet + G.minRaise, G.bb * (2.2 + Math.random() * 0.8)));
-      applyAction(seat, 'raise', Math.round(size / 25) * 25);
-    } else if (toCall === 0) applyAction(seat, 'check');
-    else if (eq > 0.62 * p.loose) applyAction(seat, 'call');
+    if (inRange && Math.random() < 0.9) raiseTo(G.bb * 2.5);
+    else if (toCall === 0) applyAction(seat, 'check');
+    else applyAction(seat, 'fold');
+    return;
+  }
+  if (G.street === 'preflop' && toCall > 0) {
+    // レイズに直面：3ベットはプレミアム中心＋少量ブラフ、コールはレンジ内のみ
+    const premium = ['AA', 'KK', 'QQ', 'JJ', 'AKs', 'AKo'].includes(cls);
+    const bluff3 = ['A5s', 'A4s', 'KQs', 'QJs', 'JTs'].includes(cls);
+    const inRange = (C.OPEN_RANGE_SETS[pos] || C.OPEN_RANGE_SETS.BTN).has(cls);
+    if (premium && Math.random() < 0.85) raiseTo(G.currentBet * 3);
+    else if (bluff3 && Math.random() < 0.18) raiseTo(G.currentBet * 3);
+    else if (inRange && eq > 0.42) applyAction(seat, 'call');
     else applyAction(seat, 'fold');
     return;
   }
   if (toCall > 0) {
     const req = C.requiredEquity(pot, toCall);
-    const premium = ['AA', 'KK', 'QQ', 'AKs', 'AKo'].includes(cls);
-    if ((eq > 0.74 || premium && G.street === 'preflop') && Math.random() < 0.8 * p.agg) {
-      const size = Math.min(maxRaiseTo, Math.max(G.currentBet + G.minRaise, G.currentBet * 2.6));
-      applyAction(seat, 'raise', Math.round(size / 25) * 25);
-    } else if (eq >= req * (1.25 / p.loose)) applyAction(seat, 'call');
-    else if (Math.random() < 0.04 * p.agg && p.stack > toCall * 4) {
-      const size = Math.min(maxRaiseTo, Math.max(G.currentBet + G.minRaise, G.currentBet * 2.5));
-      applyAction(seat, 'raise', Math.round(size / 25) * 25); // たまにブラフ
-    } else applyAction(seat, 'fold');
+    const outs = C.estimateOuts(p.hole, G.board).outs;
+    // レイズは強いバリュー＋強いドローのブラフのみ
+    if (eq > 0.78 && Math.random() < 0.75) raiseTo(G.currentBet + (pot + toCall) * 0.75);
+    else if (outs >= 9 && Math.random() < 0.15) raiseTo(G.currentBet + (pot + toCall) * 0.75);
+    // コールは必要勝率を満たすとき（MDF近似で少しだけ緩める）
+    else if (eq >= req * 0.95) applyAction(seat, 'call');
+    else applyAction(seat, 'fold');
     return;
   }
-  // ベットに直面していない
-  const bluff = Math.random() < 0.07 * p.agg;
-  if (eq > 0.6 || bluff) {
-    const frac = 0.4 + Math.random() * 0.45;
+  // ベットに直面していない：バリュー中心、ブラフはドロー持ちのみ少量
+  const outs = C.estimateOuts(p.hole, G.board).outs;
+  const bluff = outs >= 6 && Math.random() < 0.12;
+  if (eq > 0.68 || bluff) {
+    const frac = eq > 0.8 ? 0.75 : 0.33;
     const size = Math.min(maxRaiseTo, Math.max(G.bb, Math.round(pot * frac / 25) * 25));
     applyAction(seat, 'bet', size);
   } else applyAction(seat, 'check');
