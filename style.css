@@ -749,3 +749,11 @@ body{background:radial-gradient(120% 60% at 50% 0%,#16233d 0%,#0b1220 55%)}
 .rank-emblem{width:84px;height:84px;object-fit:contain}
 .spos{background:#c9a227;color:#171204;border-radius:6px;font-weight:800;padding:1px 6px;margin-left:5px;font-size:11px}
 .sbet{background:rgba(0,0,0,.6);border:1px solid rgba(201,162,39,.55);color:#f3d98b;border-radius:999px;padding:1px 10px;font-weight:800}
+
+/* v47 メニューを最前面に */
+#game-info{position:relative;z-index:60;background:rgba(17,26,46,.95);border:1px solid rgba(201,162,39,.4);border-radius:14px;padding:8px 12px}
+#learn-panel{z-index:20}
+.game-menu{z-index:100;background:#16233d;border:1px solid rgba(201,162,39,.5);box-shadow:0 14px 34px rgba(0,0,0,.6)}
+.game-menu button{color:#fff}
+.game-menu button:active{background:#22365c}
+#game-menu-btn{background:rgba(201,162,39,.2);border:1px solid rgba(201,162,39,.55);color:#f3d98b}
