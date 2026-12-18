@@ -4,10 +4,11 @@ const CACHE = 'poker-pwa-v46';
 const ASSETS = [
   './',
   'index.html',
-  'style.css?v=43',
-  'core.js?v=43',
-  'app.js?v=43',
+  'style.css?v=46',
+  'core.js?v=46',
+  'app.js?v=46',
   'manifest.json',
+  'assets.js?v=46',
 ];
 self.addEventListener('install', event => {
   event.waitUntil(
