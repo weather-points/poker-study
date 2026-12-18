@@ -512,3 +512,7 @@ body:has(#view-home:not([hidden])) #tabbar{display:none}
 #tabbar{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 #tabbar .tab{font-size:11px}
 .raise-box .amt-btn{line-height:1.25;padding:8px 2px;font-weight:800}
+
+/* ===== 縦スライダー ===== */
+.raise-box{padding-right:72px}
+.raise-box input[type=range]{position:absolute;right:22px;top:44px;width:36px;height:190px;writing-mode:vertical-lr;direction:rtl;-webkit-appearance:slider-vertical;appearance:slider-vertical}

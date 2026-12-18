@@ -953,6 +953,7 @@ function renderHeroActions() {
       </div>
       <div class="btn-row">
         <button class="btn btn-primary" id="act-raise-go">確定</button>
+        <button class="btn" id="act-raise-back">戻る</button>
         <button class="btn" id="act-allin" style="background:linear-gradient(180deg,#c62f3b,#9c2230);color:#fff">オールイン</button>
       </div>
     </div>`;
@@ -962,6 +963,7 @@ function renderHeroActions() {
   bind('#act-call', () => heroAct('call'));
   bind('#act-raise-open', () => { $('#raise-box').hidden = !$('#raise-box').hidden; updateRaiseAmount(); });
   bind('#act-raise-go', () => heroAct(toCall > 0 ? 'raise' : 'bet', Number($('#raise-slider').value)));
+  bind('#act-raise-back', () => { $('#raise-box').hidden = true; });
   bind('#act-allin', () => heroAct('allin', maxRaiseTo));
   const slider = $('#raise-slider');
   function updateRaiseAmount() {
