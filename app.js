@@ -32,7 +32,6 @@ function showTab(tab) {
   if (tab === 'study') renderStudy();
   if (tab === 'records') renderRecords();
   if (isGame) enterGameMode(tab);
-  window.scrollTo(0, 0);
 }
 $$('#tabbar .tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 $$('[data-goto]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.goto)));
@@ -47,6 +46,70 @@ function renderHome() {
     <div class="stat"><div class="num">${lessonsDone.length}/5</div><div class="lbl">レッスン完了</div></div>
     <div class="stat"><div class="num">${totalQ ? Math.round(totalC / totalQ * 100) + '%' : '—'}</div><div class="lbl">ドリル正答率</div></div>
     <div class="stat"><div class="num">${reviews.length}</div><div class="lbl">振り返りハンド</div></div>`;
+  renderBonus();
+}
+
+
+// ---------- ログインボーナス・所持チップ ----------
+const BONUS_TABLE = [1000, 1200, 1500, 2000, 2500, 3000, 5000];
+function dateKey(d) {
+  const x = d || new Date();
+  return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+}
+function bonusState() {
+  return store.get('loginBonus', { lastClaim: '', streak: 0, total: 0, bankroll: 10000 });
+}
+function bonusInfo() {
+  const st = bonusState();
+  const today = dateKey();
+  const yesterday = dateKey(new Date(Date.now() - 86400000));
+  const claimedToday = st.lastClaim === today;
+  const nextStreak = claimedToday ? st.streak : (st.lastClaim === yesterday ? st.streak + 1 : 1);
+  const amount = BONUS_TABLE[(nextStreak - 1) % 7];
+  const tomorrowAmount = BONUS_TABLE[nextStreak % 7];
+  return { st, claimedToday, nextStreak, amount, tomorrowAmount };
+}
+function renderBonus() {
+  const el = $('#bonus-card');
+  if (!el) return;
+  const { st, claimedToday, nextStreak, amount, tomorrowAmount } = bonusInfo();
+  el.innerHTML = `
+    <div class="bonus-inner">
+      <div class="bonus-coin">🪙</div>
+      <div class="bonus-body">
+        <div class="bonus-title">所持チップ ${fmt(st.bankroll)}</div>
+        <div class="bonus-sub">${claimedToday
+          ? `連続ログイン${st.streak}日目・受取済み（明日 +${fmt(tomorrowAmount)}）`
+          : `連続ログイン${nextStreak}日目のボーナス`}</div>
+      </div>
+      <button class="bonus-btn" id="bonus-claim" ${claimedToday ? 'disabled' : ''}>${claimedToday ? '受取済み' : '+' + fmt(amount) + ' 受取る'}</button>
+    </div>`;
+  const btn = $('#bonus-claim');
+  if (btn && !claimedToday) btn.addEventListener('click', claimBonus);
+}
+function claimBonus() {
+  const { st, claimedToday, nextStreak, amount } = bonusInfo();
+  if (claimedToday) return;
+  st.lastClaim = dateKey();
+  st.streak = nextStreak;
+  st.total += amount;
+  st.bankroll += amount;
+  store.set('loginBonus', st);
+  renderHome();
+  const modal = $('#bonus-modal');
+  const dayInCycle = ((nextStreak - 1) % 7) + 1;
+  modal.innerHTML = `
+    <div class="bonus-sheet">
+      <div class="big-coin">🪙</div>
+      <div class="bonus-title">ログインボーナス</div>
+      <div class="bonus-amount">+${fmt(amount)}</div>
+      <div class="bonus-sub">連続ログイン${nextStreak}日目／所持チップ ${fmt(st.bankroll)}</div>
+      <div class="bonus-days">${BONUS_TABLE.map((v, i) =>
+        `<div class="bonus-day ${i < dayInCycle ? 'done' : ''}">${i + 1}日</div>`).join('')}</div>
+      <button class="btn btn-primary" id="bonus-close">受け取る</button>
+    </div>`;
+  modal.hidden = false;
+  $('#bonus-close').addEventListener('click', () => { modal.hidden = true; });
 }
 
 // ---------- 勉強モード ----------
@@ -166,7 +229,6 @@ function renderLesson(body, id) {
     renderLessonList(body);
   });
   $('#lesson-back').addEventListener('click', () => renderLessonList(body));
-  window.scrollTo(0, 0);
 }
 
 // ---------- ドリル ----------
@@ -610,7 +672,7 @@ function showHandResult(winners, desc, net) {
   const next = $('#next-hand');
   if (next) next.addEventListener('click', () => { result.hidden = true; startHand(); });
   $('#to-summary').addEventListener('click', () => endSession(tourneyWin ? '優勝！' : heroBust ? '持ち点がなくなりました' : 'セッション終了'));
-  result.scrollIntoView({ behavior: 'smooth' });
+  result.scrollTop = 0;
 }
 
 function endSession(title) {
@@ -633,6 +695,12 @@ function endSession(title) {
   if (callRate > 0.55 && s.facingBet >= 8) points.push('ベットへのコールが多めです。必要勝率と推定勝率を比べて、合わない場面は降りましょう。');
   if (mistakes.length >= 3) points.push(`大きなミス（×評価）が${mistakes.length}回ありました。トレーニングモードで必要勝率表示を見ながら復習しましょう。`);
   if (!points.length) points.push('大きな崩れはありません。この調子で、迷ったハンドを振り返り履歴で見直しましょう。');
+  if (!G.bankrollApplied) {
+    G.bankrollApplied = true;
+    const bst = bonusState();
+    bst.bankroll = Math.max(0, bst.bankroll + profit);
+    store.set('loginBonus', bst);
+  }
   const summaries = store.get('playSummaries', []);
   summaries.push({ mode: G.mode, format: G.format, hands: s.hands, profit, at: nowStr() });
   store.set('playSummaries', summaries.slice(-50));
@@ -642,7 +710,7 @@ function endSession(title) {
     <div class="card">
       <h2 class="sec center">${esc(title)}</h2>
       <div class="result-hero"><div class="rh-num">${profit >= 0 ? '+' : ''}${fmt(profit)}</div>
-      <div class="note">${s.hands}ハンド／最終持ち点 ${fmt(hero.stack)}</div></div>
+      <div class="note">${s.hands}ハンド／最終持ち点 ${fmt(hero.stack)}／所持チップ ${fmt(bonusState().bankroll)}</div></div>
       <h3 class="sec">傾向</h3>
       <div class="record-row"><span>参加率（VPIP）</span><b>${pct(vpip)}</b></div>
       <div class="record-row"><span>プリフロップレイズ率</span><b>${pct(pfr)}</b></div>
@@ -664,7 +732,6 @@ function endSession(title) {
     <button class="btn" id="back-home">ホームに戻る</button>`;
   $('#again-session').addEventListener('click', renderGameSetup);
   $('#back-home').addEventListener('click', () => showTab('home'));
-  window.scrollTo(0, 0);
 }
 
 // ---------- ボット ----------
