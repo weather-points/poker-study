@@ -427,3 +427,32 @@ body{position:fixed;inset:0;height:auto;padding-bottom:0}
 .raise-box{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:#1d2428;border:1px solid rgba(227,179,65,.55);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 .raise-box .raise-amount{font-size:22px;font-weight:900;text-align:center;color:var(--gold2);margin-bottom:8px}
 .raise-box input[type=range]{width:100%;height:36px}
+
+/* ===== 縦型ゲーム画面（m HOLD'EM風） ===== */
+body:has(#view-game:not([hidden])) header{display:none}
+#game-table{position:relative;height:100%}
+#game-info{position:relative;z-index:8;padding:8px 4px 2px}
+#table-wrap{position:absolute;inset:34px 0 0 0;height:auto;margin:0}
+#table{position:absolute;inset:0 2% 0 2%;background:radial-gradient(ellipse at 50% 38%,#14532d 0%,#0b3d2e 55%,#072a1f 100%);border:6px solid #3a2a18;border-radius:48% 48% 44% 44%/26% 26% 20% 20%;box-shadow:inset 0 0 60px rgba(0,0,0,.55)}
+#board-area{top:47%}
+#board .pcard{width:40px;height:56px;font-size:17px}
+#pot-label{font-size:18px;padding:3px 18px}
+.seat .avatar{width:40px;height:40px;font-size:21px}
+.seat.s0 .avatar{width:52px;height:52px;font-size:28px}
+#hero-area{position:absolute;left:64px;bottom:6px;z-index:9;background:none;padding:0;margin:0;display:flex;align-items:flex-end;gap:8px}
+#hero-cards{display:flex}
+#hero-cards .pcard{width:62px;height:88px;font-size:27px;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+#hero-cards .pcard:first-child{transform:rotate(-7deg)}
+#hero-cards .pcard:last-child{transform:rotate(5deg);margin-left:-14px}
+#hero-meta{background:rgba(0,0,0,.55);border-radius:12px;padding:6px 10px}
+#learn-panel{position:absolute;top:40px;left:6px;right:6px;z-index:8;background:rgba(10,20,14,.82);padding:6px 10px}
+#learn-panel .lp-title{font-size:12px}
+.learn-item{padding:4px 2px}
+.learn-item .lv{font-size:16px}
+.learn-item .ll{font-size:10px}
+#action-panel{position:absolute;right:8px;bottom:96px;z-index:10;margin:0}
+#action-panel .action-row{display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+#action-panel .act-btn{width:82px;height:82px;border-radius:50%;font-size:16px;font-weight:900;border:3px solid rgba(255,255,255,.35);box-shadow:0 6px 18px rgba(0,0,0,.5);padding:4px}
+#action-panel .act-call,#action-panel .act-check{width:96px;height:96px;font-size:18px}
+.raise-box{bottom:calc(300px + env(safe-area-inset-bottom))}
+#game-log{position:absolute;left:8px;right:110px;bottom:104px;z-index:8;margin:0;font-size:13px}

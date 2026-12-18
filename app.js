@@ -1004,7 +1004,7 @@ function cardHtml(c, small) {
   const red = c.s === 1 || c.s === 2;
   return `<div class="pcard ${small ? 'small' : ''} ${red ? 'red' : ''}"><span>${C.RANKS[c.r - 2]}</span><span class="suit">${C.SUITS[c.s]}</span></div>`;
 }
-const SEAT_POS = [[50, 88], [13, 70], [13, 28], [50, 12], [87, 28], [87, 70]];
+const SEAT_POS = [[14, 84], [11, 57], [15, 31], [50, 11], [85, 31], [89, 57]];
 function renderGame() {
   if (!G) return;
   const [sb, bb] = blinds();
