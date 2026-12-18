@@ -1004,7 +1004,7 @@ function cardHtml(c, small) {
   const red = c.s === 1 || c.s === 2;
   return `<div class="pcard ${small ? 'small' : ''} ${red ? 'red' : ''}"><span>${C.RANKS[c.r - 2]}</span><span class="suit">${C.SUITS[c.s]}</span></div>`;
 }
-const SEAT_POS = [[50, 87], [14, 71], [14, 29], [50, 14], [86, 29], [86, 71]];
+const SEAT_POS = [[50, 88], [13, 70], [13, 28], [50, 12], [87, 28], [87, 70]];
 function renderGame() {
   if (!G) return;
   const [sb, bb] = blinds();
@@ -1018,7 +1018,7 @@ function renderGame() {
     const [x, y] = SEAT_POS[seat];
     const showCards = !p.isHero && p.hole.length && !p.folded;
     const reveal = G.handOver && showCards;
-    return `<div class="seat ${p.isHero ? 'hero-seat' : ''} ${p.folded ? 'folded' : ''} ${G.toAct === seat && !G.handOver ? 'acting' : ''}"
+    return `<div class="seat s${seat} ${p.isHero ? 'hero-seat' : ''} ${p.folded ? 'folded' : ''} ${G.toAct === seat && !G.handOver ? 'acting' : ''}"
       style="left:${x}%;top:${y}%">
       <div class="scards">${showCards
         ? (reveal ? p.hole.map(c => cardHtml(c, true)).join('') : '<div class="pcard small back"></div><div class="pcard small back"></div>')

@@ -387,3 +387,30 @@ body{position:fixed;inset:0;height:auto;padding-bottom:0}
 /* ===== 下部タブのラベル切れ解消 ===== */
 #tabbar{height:auto;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
 #tabbar .tab{margin:4px 2px 2px;padding:5px 2px 4px}
+
+/* ===== 卓レイアウト再設計 ===== */
+#table-wrap{flex:none;height:330px;padding:0;margin-top:2px}
+#board-area{top:50%;z-index:5;pointer-events:none}
+#pot-label{display:inline-block;background:rgba(0,0,0,.55);border:1px solid rgba(227,179,65,.5);border-radius:999px;padding:2px 14px;font-size:16px;min-height:0}
+#board{margin-top:6px}
+#board .pcard{width:34px;height:48px;font-size:15px}
+#street-label{margin-top:4px;font-size:13px}
+.seat{width:78px;z-index:6}
+.seat .avatar{width:32px;height:32px;font-size:17px;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.35);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.seat.acting .avatar{border-color:var(--gold2);box-shadow:0 0 0 3px rgba(227,179,65,.45)}
+.seat .sname{font-size:12px;font-weight:700;text-shadow:0 1px 3px #000}
+.seat .sstack{font-size:12px;color:var(--gold2);font-weight:800;text-shadow:0 1px 3px #000}
+.seat .scards{position:absolute;top:-4px;display:flex;gap:2px;margin:0}
+.seat.s1 .scards,.seat.s2 .scards{right:-16px}
+.seat.s4 .scards,.seat.s5 .scards{left:-16px}
+.seat.s3 .scards{right:-20px}
+.seat .pcard.small{width:16px;height:23px;font-size:10px}
+.seat .sbet{position:absolute;white-space:nowrap;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800;color:#fff;z-index:7}
+.seat.s0 .sbet{top:-26px;left:50%;transform:translateX(-50%)}
+.seat.s3 .sbet{bottom:-26px;left:50%;transform:translateX(-50%)}
+.seat.s1 .sbet,.seat.s2 .sbet{right:-34px;top:38%}
+.seat.s4 .sbet,.seat.s5 .sbet{left:-34px;top:38%}
+.seat.folded{opacity:.45}
+#game-log{height:auto;font-size:14px;font-weight:700;color:#e8e2cf;background:rgba(255,255,255,.06);border-radius:10px;padding:7px 12px;text-align:center}
+#hero-area{padding:6px 12px}
+#hero-cards .pcard{width:44px;height:62px}
