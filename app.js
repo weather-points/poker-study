@@ -1353,14 +1353,18 @@ function renderGame() {
   if (gmHome) gmHome.addEventListener('click', () => { clearTimeout(G.timer); showTab('home'); });
   $('#pot-label').textContent = totalPot() > 0 ? 'ポット ' + fmt(totalPot()) : '';
   $('#street-label').textContent = G.handOver ? '' : streetName();
-  const dealtFrom = G.board.length - (G.justDealt || 0);
-  $('#board').innerHTML = [0, 1, 2, 3, 4].map(i => {
-    const html = cardHtml(G.board[i]);
-    if (G.board[i] && i >= dealtFrom && G.justDealt) {
-      return html.replace('class="pcard', `class="pcard deal-in" style="animation-delay:${(i - dealtFrom) * 320}ms" data-x="`);
-    }
-    return html;
-  }).join('');
+  const boardSig = G.handNum + ':' + G.board.map(c => C.cardStr(c)).join(',');
+  if (G._boardSig !== boardSig) {
+    G._boardSig = boardSig;
+    const dealtFrom = G.board.length - (G.justDealt || 0);
+    $('#board').innerHTML = [0, 1, 2, 3, 4].map(i => {
+      const html = cardHtml(G.board[i]);
+      if (G.board[i] && i >= dealtFrom && G.justDealt) {
+        return html.replace('class="pcard', `class="pcard deal-in" style="animation-delay:${(i - dealtFrom) * 380}ms" data-x="`);
+      }
+      return html;
+    }).join('');
+  }
   G.justDealt = 0;
   $('#seats').innerHTML = G.players.map((p, seat) => {
     const [x, y] = SEAT_POS[seat];

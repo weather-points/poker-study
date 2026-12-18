@@ -808,3 +808,11 @@ body{background:radial-gradient(120% 60% at 50% 0%,#16233d 0%,#0b1220 55%)}
 .chip-stack span:nth-child(5){bottom:16px}
 .chip-stack span:nth-child(6){bottom:20px}
 .fly-chip.collect{width:18px;height:18px}
+
+@keyframes dealIn{
+  0%{transform:translateY(-70px) rotateY(90deg) scale(.65);opacity:0}
+  45%{transform:translateY(6px) rotateY(-18deg) scale(1.12);opacity:1}
+  70%{transform:translateY(-2px) rotateY(8deg) scale(1.03)}
+  100%{transform:translateY(0) rotateY(0) scale(1);opacity:1}
+}
+.pcard.deal-in{animation:dealIn .7s cubic-bezier(.25,.8,.35,1) both}
