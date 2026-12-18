@@ -1,12 +1,12 @@
 'use strict';
 /* オフラインキャッシュ（相対パス、サブパス配信対応） */
-const CACHE = 'poker-pwa-v1';
+const CACHE = 'poker-pwa-v2';
 const ASSETS = [
   './',
   'index.html',
-  'style.css',
-  'core.js',
-  'app.js',
+  'style.css?v=2',
+  'core.js?v=2',
+  'app.js?v=2',
   'manifest.json',
   'icons/icon.svg'
 ];
@@ -24,16 +24,14 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+  // ネットワーク優先（更新をすぐ反映）、オフライン時はキャッシュ
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then(cached => {
-      const network = fetch(event.request).then(res => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then(cache => cache.put(event.request, copy));
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || network;
-    })
+    fetch(event.request).then(res => {
+      if (res && res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then(cache => cache.put(event.request, copy));
+      }
+      return res;
+    }).catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });
