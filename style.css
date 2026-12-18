@@ -529,3 +529,14 @@ body:has(#view-home:not([hidden])) #tabbar{display:none}
 #hero-meta .hm-hand{color:#bfe3ff}
 #action-panel .act-btn{flex:none;width:90px;height:90px;white-space:nowrap;font-size:15px}
 #action-panel .act-call,#action-panel .act-check{width:102px;height:102px}
+
+/* ===== 学習表示は卓に重ねてコンパクトに ===== */
+#game-table:has(#learn-panel:not([hidden])) #table-wrap{inset:52px 0 0 0}
+#learn-panel{padding:8px 10px}
+#learn-panel .lp-head{margin-bottom:6px}
+.learn-grid{gap:6px}
+.learn-item{padding:6px 2px}
+.learn-item .lv{font-size:19px}
+.learn-item .ll{font-size:10.5px}
+#action-panel .act-btn{width:74px;height:74px;font-size:14px}
+#action-panel .act-call,#action-panel .act-check{width:86px;height:86px}
