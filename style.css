@@ -365,3 +365,7 @@ input[type=range]{height:36px}
 #gloss-cats::-webkit-scrollbar{display:none}
 #gloss-cats .chip-btn{flex:0 0 auto;min-height:40px;padding:8px 14px;font-size:14px}
 #gloss-list .card{padding:14px 16px!important;margin-bottom:10px!important}
+
+/* ===== ホーム画面起動時の下余白対策 ===== */
+body{position:fixed;inset:0;height:auto;padding-bottom:0}
+#tabbar{position:static;flex:none}
