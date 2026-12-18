@@ -604,3 +604,5 @@ body:has(#game-table:not([hidden])) #tabbar{display:none}
 .raise-fill{position:absolute;left:0;bottom:0;width:100%;background:linear-gradient(180deg,#ffb340,#f07818);border-radius:8px}
 .raise-thumb{position:absolute;left:50%;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #f07818;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .raise-track-labels{display:flex;flex-direction:column;justify-content:space-between;color:#bfe3ff;font-size:11px;font-weight:700;padding:2px 0}
+.raise-track{touch-action:none;width:22px}
+.fan-confirm .btn-row{flex-wrap:wrap}
