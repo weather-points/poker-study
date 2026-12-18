@@ -812,12 +812,12 @@ function renderHeroActions() {
   if (G.mode === 'training' && G.learnOn) {
     panel.hidden = false;
     panel.innerHTML = `
-      <div class="lp-title">🎯 学習表示（目安）　${snap.position}・${snap.holeClass}・残り${snap.stackBB}BB</div>
+      <div class="lp-title">🎯 学習表示（目安）　${snap.position}・${snap.holeClass}・残り${snap.stackBB}BB${snap.toCall > 0 ? '・コール' + fmt(snap.toCall) : ''}</div>
       <div class="learn-grid">
-        <div class="learn-item"><div class="lv">${snap.toCall > 0 ? pct(snap.reqEq) : '—'}</div><div class="ll">必要勝率${snap.toCall > 0 ? `（コール${fmt(snap.toCall)}）` : ''}</div></div>
-        <div class="learn-item"><div class="lv">${pct(snap.estEq)}</div><div class="ll">推定勝率（相手ランダム想定）</div></div>
-        <div class="learn-item"><div class="lv">${snap.outs}枚</div><div class="ll">アウツ目安</div></div>
-        <div class="learn-item"><div class="lv">${snap.inRange ? 'レンジ内' : 'レンジ外'}</div><div class="ll">${snap.position}オープンレンジ</div></div>
+        <div class="learn-item"><div class="lv">${snap.toCall > 0 ? pct(snap.reqEq) : '—'}</div><div class="ll">必要勝率</div></div>
+        <div class="learn-item"><div class="lv">${pct(snap.estEq)}</div><div class="ll">推定勝率</div></div>
+        <div class="learn-item"><div class="lv">${snap.outs}枚</div><div class="ll">アウツ</div></div>
+        <div class="learn-item"><div class="lv">${snap.inRange ? 'レンジ内' : 'レンジ外'}</div><div class="ll">レンジ判定</div></div>
       </div>
       ${snap.outsNotes.length ? `<div class="learn-notes">${esc(snap.outsNotes.join('、'))}</div>` : ''}`;
   } else if (G.mode === 'training') {

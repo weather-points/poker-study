@@ -338,3 +338,20 @@ input[type=range]{height:36px}
   #hero-cards .pcard{width:42px;height:60px}
   .learn-item .lv{font-size:18px}
 }
+
+/* ===== 下部の詰まり解消 ===== */
+#tabbar{padding-left:6px;padding-right:6px}
+#tabbar .tab{font-size:12px;gap:3px;padding:7px 2px 5px;border-radius:14px;margin:6px 2px}
+#tabbar .tab-icon{font-size:20px}
+#tabbar .tab.active{background:rgba(227,179,65,.16)}
+.learn-grid{gap:8px}
+.learn-item{background:rgba(0,0,0,.28);border-radius:12px;padding:7px 4px;text-align:center}
+.learn-item .lv{font-size:20px;line-height:1.2}
+.learn-item .ll{font-size:11px;margin-top:2px;white-space:nowrap}
+#hero-meta .hm-name{line-height:1.35}
+#hero-meta .hm-stack{line-height:1.25}
+#hero-meta .hm-hand{line-height:1.4}
+.act-btn{font-size:17px;letter-spacing:.02em}
+.mode-desc{line-height:1.45}
+.bonus-sub{line-height:1.45}
+#game-log{margin-top:8px}
