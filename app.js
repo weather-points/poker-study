@@ -1443,7 +1443,24 @@ function renderRecords() {
           <div class="ro">目安の最適解：${esc(d.optimal)}</div>
           <div class="rd">${esc(d.reason)}</div></div></div>`).join('')}`).join('')
         : '<p class="note">まだ振り返りがありません。トレーニングモードで対戦すると、ここに残ります。</p>'}
+    </div>
+    <div class="card">
+      <h2 class="sec">データ</h2>
+      <p class="note">戦績・ランク・所持チップ・学習記録を全部消して、最初から始めます。</p>
+      <button class="btn" id="reset-data" style="border-color:#b03a3a;color:#ff9a9a">データをリセットする</button>
     </div>`;
+  const rb = $('#reset-data');
+  if (rb) rb.addEventListener('click', async () => {
+    if (!confirm('戦績・ランク・所持チップ・学習記録を全部消して最初から始めます。よろしいですか？')) return;
+    Object.keys(localStorage).filter(k => k.startsWith('pokerPWA')).forEach(k => localStorage.removeItem(k));
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      }
+    } catch (e) { /* キャッシュ削除失敗でもデータは消えている */ }
+    location.reload();
+  });
 }
 
 // ---------- 起動 ----------
