@@ -456,3 +456,34 @@ body:has(#view-game:not([hidden])) header{display:none}
 #action-panel .act-call,#action-panel .act-check{width:96px;height:96px;font-size:18px}
 .raise-box{bottom:calc(300px + env(safe-area-inset-bottom))}
 #game-log{position:absolute;left:8px;right:110px;bottom:104px;z-index:8;margin:0;font-size:13px}
+
+/* ===== 明るい青テーマ（EDGE POKER風） ===== */
+:root{--bg:#eaf2fb;--surface:#ffffff;--text:#16324f;--sub:#5b7a99;--gold:#f5a623;--gold2:#ff8a00;--green2:#1e88e5}
+body{background:linear-gradient(180deg,#1e9be0 0,#35b6f2 190px,#eaf2fb 191px);color:var(--text)}
+header#appbar{background:transparent;border-bottom:none;color:#fff;padding-top:calc(14px + env(safe-area-inset-top))}
+#appbar-title{color:#fff;font-size:26px}
+#appbar-sub{color:#dff3ff}
+.card{background:#fff;border:none;border-radius:20px;box-shadow:0 6px 18px rgba(30,110,180,.16);color:var(--text)}
+.hero-title{color:#0d5fa8}
+.hero-text,.note{color:var(--sub)}
+.mode-card{border:none;border-radius:20px;color:#fff;box-shadow:0 8px 20px rgba(30,110,180,.25);padding:18px}
+.mode-card[data-goto="study"]{background:linear-gradient(120deg,#7b5cff,#b45cff)}
+.mode-card[data-goto="training"]{background:linear-gradient(120deg,#1297e8,#35c4f2)}
+.mode-card[data-goto="play"]{background:linear-gradient(120deg,#00b894,#2ee6a8)}
+.mode-name{color:#fff;font-size:20px}
+.mode-desc{color:rgba(255,255,255,.92)}
+.mode-arrow{color:#fff}
+#tabbar{background:#fff;border-top:1px solid #d7e6f5}
+#tabbar .tab{color:#7fa3c4}
+#tabbar .tab.active{background:#e3f2fd;color:#0d7fd6}
+.segmented{background:#d9eaf8}
+.segmented .seg{color:#4a7396}
+.segmented .seg.active{background:#1297e8;color:#fff}
+.btn{background:#e3f2fd;color:#0d5fa8;border:none;border-radius:999px;font-weight:800}
+.btn-primary{background:linear-gradient(120deg,#1297e8,#35c4f2);color:#fff}
+.chip-btn{background:#e3f2fd;color:#0d5fa8;border:none}
+input,select,textarea{background:#fff;color:var(--text);border:1px solid #c4dcee}
+#table{background:radial-gradient(ellipse at 50% 38%,#2a7fbf 0%,#17639e 55%,#0d4a7a 100%);border-color:#0a3a5f}
+#game-info{color:#fff}
+#game-info .gold{color:#ffe082}
+.seat .sstack{color:#ffe082}
