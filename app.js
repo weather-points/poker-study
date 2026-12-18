@@ -934,55 +934,58 @@ function renderHeroActions() {
   const minRaiseTo = Math.min(hero.bet + hero.stack, G.currentBet + G.minRaise);
   const maxRaiseTo = hero.bet + hero.stack;
   const canRaise = maxRaiseTo > G.currentBet;
+  const multAmt = m => Math.max(minRaiseTo, Math.min(maxRaiseTo, Math.round((G.currentBet > 0 ? G.currentBet : blinds()[1]) * m / 25) * 25));
   $('#action-panel').innerHTML = `
-    <div class="action-row">
-      ${toCall > 0 ? `<button class="act-btn act-fold" id="act-fold">フォールド</button>` : ''}
-      ${toCall === 0
-        ? `<button class="act-btn act-check" id="act-check">チェック</button>`
-        : `<button class="act-btn act-call" id="act-call">コール ${fmt(Math.min(toCall, hero.stack))}</button>`}
-      ${canRaise ? `<button class="act-btn act-raise" id="act-raise-open">${toCall > 0 ? 'レイズ' : 'ベット'}</button>` : ''}
-    </div>
-    <div class="raise-box" id="raise-box" hidden>
-      <div class="raise-amount" id="raise-amount"></div>
-      <div class="preset-row">
-        ${[2, 2.5, 3, 4].map(m => `<button class="chip-btn amt-btn" data-mult="${m}">×${m}<br>${fmt(Math.max(minRaiseTo, Math.min(maxRaiseTo, Math.round((G.currentBet > 0 ? G.currentBet : blinds()[1]) * m / 25) * 25)))}</button>`).join('')}
+    <div class="fan">
+      ${canRaise ? [2, 2.5, 3].map((m, i) => `<button class="fan-mult fm${i}" data-mult="${m}">×${m}<br>${fmt(multAmt(m))}</button>`).join('') : ''}
+      <div class="fan-main">
+        ${toCall > 0 ? `<button class="fan-half fan-fold" id="act-fold">フォールド</button>` : ''}
+        ${toCall === 0
+          ? `<button class="fan-half fan-call" id="act-check">チェック</button>`
+          : `<button class="fan-half fan-call" id="act-call">コール<br>+${fmt(Math.min(toCall, hero.stack))}</button>`}
       </div>
-      <input type="range" id="raise-slider" min="${minRaiseTo}" max="${maxRaiseTo}" step="25" value="${minRaiseTo}">
-      <div class="preset-row">
-        ${[0.33, 0.5, 0.75, 1].map(f => `<button class="chip-btn" data-frac="${f}">ポット${Math.round(f * 100)}%</button>`).join('')}
-      </div>
-      <div class="btn-row">
-        <button class="btn btn-primary" id="act-raise-go">確定</button>
-        <button class="btn" id="act-raise-back">戻る</button>
-        <button class="btn" id="act-allin" style="background:linear-gradient(180deg,#c62f3b,#9c2230);color:#fff">オールイン</button>
+      ${canRaise ? `<button class="fan-raise" id="act-raise-open">∧<br>${toCall > 0 ? 'レイズ' : 'ベット'}</button>` : ''}
+      <div class="fan-confirm" id="raise-box" hidden>
+        <div class="raise-amount" id="raise-amount"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="act-raise-go">確定</button>
+          <button class="btn" id="act-raise-back">戻る</button>
+          <button class="btn" id="act-allin" style="background:linear-gradient(180deg,#c62f3b,#9c2230);color:#fff">オールイン</button>
+        </div>
       </div>
     </div>`;
   const bind = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
+  let raiseAmt = minRaiseTo;
+  const showAmt = () => { const el = $('#raise-amount'); if (el) el.textContent = fmt(raiseAmt); };
   bind('#act-fold', () => heroAct('fold'));
   bind('#act-check', () => heroAct('check'));
   bind('#act-call', () => heroAct('call'));
-  bind('#act-raise-open', () => { $('#raise-box').hidden = !$('#raise-box').hidden; updateRaiseAmount(); });
-  bind('#act-raise-go', () => heroAct(toCall > 0 ? 'raise' : 'bet', Number($('#raise-slider').value)));
+  bind('#act-raise-go', () => heroAct(toCall > 0 ? 'raise' : 'bet', raiseAmt));
   bind('#act-raise-back', () => { $('#raise-box').hidden = true; });
   bind('#act-allin', () => heroAct('allin', maxRaiseTo));
-  const slider = $('#raise-slider');
-  function updateRaiseAmount() {
-    if (slider) $('#raise-amount').textContent = fmt(Number(slider.value));
-  }
-  if (slider) {
-    slider.addEventListener('input', updateRaiseAmount);
-    updateRaiseAmount();
-    $$('#raise-box [data-mult]').forEach(b => b.addEventListener('click', () => {
-      const base = G.currentBet > 0 ? G.currentBet : blinds()[1];
-      const target = Math.round(base * Number(b.dataset.mult) / 25) * 25;
-      slider.value = Math.max(minRaiseTo, Math.min(maxRaiseTo, target));
-      updateRaiseAmount();
-    }));
-    $$('#raise-box [data-frac]').forEach(b => b.addEventListener('click', () => {
-      const target = Math.round((G.currentBet + (snap.pot + toCall) * Number(b.dataset.frac)) / 25) * 25;
-      slider.value = Math.max(minRaiseTo, Math.min(maxRaiseTo, target));
-      updateRaiseAmount();
-    }));
+  $$('#action-panel [data-mult]').forEach(b => b.addEventListener('click', () => {
+    heroAct(toCall > 0 ? 'raise' : 'bet', multAmt(Number(b.dataset.mult)));
+  }));
+  const handle = $('#act-raise-open');
+  if (handle) {
+    let startY = null, startAmt = minRaiseTo, moved = false;
+    handle.addEventListener('pointerdown', e => {
+      startY = e.clientY; startAmt = raiseAmt; moved = false;
+      handle.setPointerCapture(e.pointerId);
+      $('#raise-box').hidden = false; showAmt();
+      e.preventDefault();
+    });
+    handle.addEventListener('pointermove', e => {
+      if (startY === null) return;
+      const dy = startY - e.clientY;
+      if (Math.abs(dy) > 4) moved = true;
+      const range = maxRaiseTo - minRaiseTo;
+      raiseAmt = Math.max(minRaiseTo, Math.min(maxRaiseTo, Math.round((startAmt + range * dy / 240) / 25) * 25));
+      showAmt();
+    });
+    const endDrag = () => { startY = null; };
+    handle.addEventListener('pointerup', endDrag);
+    handle.addEventListener('pointercancel', endDrag);
   }
 }
 function heroAct(action, raiseTo) {

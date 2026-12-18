@@ -540,3 +540,20 @@ body:has(#view-home:not([hidden])) #tabbar{display:none}
 .learn-item .ll{font-size:10.5px}
 #action-panel .act-btn{width:74px;height:74px;font-size:14px}
 #action-panel .act-call,#action-panel .act-check{width:86px;height:86px}
+
+/* ===== 扇型アクション ===== */
+#action-panel{position:absolute;right:0;bottom:0;width:250px;height:250px;pointer-events:none}
+.fan{position:relative;width:100%;height:100%}
+.fan button{pointer-events:auto;font-family:inherit;cursor:pointer}
+.fan-main{position:absolute;right:-46px;bottom:-46px;width:196px;height:196px;border-radius:50%;overflow:hidden;border:3px solid #b8e62e;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.fan-half{position:absolute;inset:0;border:none;color:#fff;font-weight:900;font-size:19px;line-height:1.3}
+.fan-call{background:linear-gradient(135deg,#0a7d4f,#065c3a);clip-path:polygon(0 0,100% 0,100% 100%);text-align:right;padding:26px 56px 0 0;align-items:start}
+.fan-fold{background:linear-gradient(135deg,#4a4a4a,#2c2c2c);clip-path:polygon(0 0,0 100%,100% 100%);text-align:left;padding:0 0 52px 26px}
+.fan-main:has(.fan-call):not(:has(.fan-fold)) .fan-call{clip-path:none;text-align:center;padding:0}
+.fan-mult{position:absolute;width:64px;height:64px;border-radius:50%;border:2px solid #7a3c00;background:radial-gradient(circle at 35% 30%,#f39c3c,#d2691e);color:#fff;font-weight:900;font-size:14px;line-height:1.25;box-shadow:0 4px 10px rgba(0,0,0,.35);z-index:2}
+.fm0{right:158px;bottom:96px}
+.fm1{right:128px;bottom:168px}
+.fm2{right:52px;bottom:196px}
+.fan-raise{position:absolute;right:170px;bottom:16px;width:64px;height:64px;border-radius:50%;border:2px solid #7a3c00;background:radial-gradient(circle at 35% 30%,#f39c3c,#d2691e);color:#fff;font-weight:900;font-size:14px;line-height:1.2;box-shadow:0 4px 10px rgba(0,0,0,.35);z-index:2;touch-action:none}
+.fan-confirm{position:absolute;right:8px;bottom:238px;width:230px;background:rgba(8,32,52,.96);border-radius:16px;padding:10px;z-index:5;pointer-events:auto}
+.fan-confirm .raise-amount{color:#ffd54f;font-size:26px;font-weight:900;text-align:center;margin-bottom:8px}
