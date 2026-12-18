@@ -495,3 +495,7 @@ body:has(#view-home:not([hidden])) #tabbar{display:none}
 #view-home .mode-icon{font-size:38px}
 #view-home .hero{padding:20px}
 #view-home .hero-title{font-size:22px}
+
+/* ===== ホームはスクロール可 ===== */
+#view-home{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+#view-home .mode-card{min-height:80px}
