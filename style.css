@@ -557,3 +557,16 @@ body:has(#view-home:not([hidden])) #tabbar{display:none}
 .fan-raise{position:absolute;right:170px;bottom:16px;width:64px;height:64px;border-radius:50%;border:2px solid #7a3c00;background:radial-gradient(circle at 35% 30%,#f39c3c,#d2691e);color:#fff;font-weight:900;font-size:14px;line-height:1.2;box-shadow:0 4px 10px rgba(0,0,0,.35);z-index:2;touch-action:none}
 .fan-confirm{position:absolute;right:8px;bottom:238px;width:230px;background:rgba(8,32,52,.96);border-radius:16px;padding:10px;z-index:5;pointer-events:auto}
 .fan-confirm .raise-amount{color:#ffd54f;font-size:26px;font-weight:900;text-align:center;margin-bottom:8px}
+
+/* ===== 扇型を縮小 ===== */
+#action-panel{width:190px;height:190px}
+.fan-main{right:-34px;bottom:-34px;width:152px;height:152px}
+.fan-half{font-size:15px}
+.fan-call{padding:20px 44px 0 0}
+.fan-fold{padding:0 0 40px 20px}
+.fan-mult{width:52px;height:52px;font-size:12px}
+.fm0{right:122px;bottom:70px}
+.fm1{right:98px;bottom:128px}
+.fm2{right:40px;bottom:150px}
+.fan-raise{right:130px;bottom:8px;width:52px;height:52px;font-size:12px}
+.fan-confirm{bottom:186px;width:210px}
