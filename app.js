@@ -951,9 +951,13 @@ function renderHeroActions() {
   const maxRaiseTo = hero.bet + hero.stack;
   const canRaise = maxRaiseTo > G.currentBet;
   const multAmt = m => Math.max(minRaiseTo, Math.min(maxRaiseTo, Math.round((G.currentBet > 0 ? G.currentBet : blinds()[1]) * m / 25) * 25));
+  const isPre = G.street === 'preflop';
+  const potAmt = f => Math.max(minRaiseTo, Math.min(maxRaiseTo, Math.round((G.currentBet + (snap.pot + toCall) * f) / 25) * 25));
   $('#action-panel').innerHTML = `
     <div class="fan">
-      ${canRaise ? [2, 2.5, 3].map((m, i) => `<button class="fan-mult fm${i}" data-mult="${m}">×${m}<br>${fmt(multAmt(m))}</button>`).join('') : ''}
+      ${canRaise ? (isPre
+        ? [2, 2.5, 3].map((m, i) => `<button class="fan-mult fm${i}" data-mult="${m}">×${m}<br>${fmt(multAmt(m))}</button>`).join('')
+        : [0.33, 0.5, 0.75].map((f, i) => `<button class="fan-mult fm${i}" data-pot="${f}">${Math.round(f * 100)}%<br>${fmt(potAmt(f))}</button>`).join('')) : ''}
       <div class="fan-main">
         ${toCall > 0 ? `<button class="fan-half fan-fold" id="act-fold">フォールド</button>` : ''}
         ${toCall === 0
@@ -1003,6 +1007,9 @@ function renderHeroActions() {
   bind('#act-allin', () => heroAct('allin', maxRaiseTo));
   $$('#action-panel [data-mult]').forEach(b => b.addEventListener('click', () => {
     heroAct(toCall > 0 ? 'raise' : 'bet', multAmt(Number(b.dataset.mult)));
+  }));
+  $$('#action-panel [data-pot]').forEach(b => b.addEventListener('click', () => {
+    heroAct(toCall > 0 ? 'raise' : 'bet', potAmt(Number(b.dataset.pot)));
   }));
   const handle = $('#act-raise-open');
   if (handle) {
