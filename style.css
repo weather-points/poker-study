@@ -499,3 +499,15 @@ body:has(#view-home:not([hidden])) #tabbar{display:none}
 /* ===== ホームはスクロール可 ===== */
 #view-home{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 #view-home .mode-card{min-height:80px}
+
+/* ===== 対戦画面の見切れ修正 ===== */
+#table-wrap{inset:52px 0 0 0}
+#game-info{background:rgba(13,95,168,.9);border-radius:999px;padding:6px 14px;margin:6px 2px 0}
+.seat .sname{color:#fff}
+#hero-area{left:88px;bottom:10px}
+#hero-meta{max-width:138px}
+#hero-meta .hm-name{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hero-meta .hm-stack{font-size:20px}
+#game-log{left:14px;right:14px;bottom:158px;text-align:center}
+#tabbar{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+#tabbar .tab{font-size:11px}
