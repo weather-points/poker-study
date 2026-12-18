@@ -383,3 +383,7 @@ body{position:fixed;inset:0;height:auto;padding-bottom:0}
 .seat.hero-seat .sstack{display:none}
 #learn-panel .lp-title{font-size:13px;flex-wrap:wrap;row-gap:2px}
 .learn-item .lv{font-size:19px;white-space:nowrap}
+
+/* ===== 下部タブのラベル切れ解消 ===== */
+#tabbar{height:auto;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+#tabbar .tab{margin:4px 2px 2px;padding:5px 2px 4px}
