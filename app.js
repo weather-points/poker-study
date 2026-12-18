@@ -1069,7 +1069,7 @@ function renderGame() {
       </span>
     </span>
     <span>${G.mode === 'training' ? '🎯 トレーニング' : '🃏 プレイ'}・${G.format === 'cash' ? 'キャッシュ' : 'トーナメント'}</span>
-    <span class="gold">ハンド${G.handNum}　${sb}/${bb}</span>`;
+    <span class="gold">ハンド${G.handNum}　${sb}/${bb}${G.format === 'tourney' ? `　Lv${Math.min(TOURNEY_LEVELS.length, Math.floor((G.handNum - 1) / 6) + 1)}${Math.floor((G.handNum - 1) / 6) < TOURNEY_LEVELS.length - 1 ? `（次まであと${6 - ((G.handNum - 1) % 6)}ハンド）` : '（最終）'}` : ''}</span>`;
   const gmBtn = $('#game-menu-btn');
   if (gmBtn) gmBtn.addEventListener('click', () => { $('#game-menu').hidden = !$('#game-menu').hidden; });
   const gmExit = $('#gm-exit');
