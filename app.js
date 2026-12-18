@@ -946,6 +946,7 @@ function renderHeroActions() {
       </div>
       ${canRaise ? `<button class="fan-raise" id="act-raise-open">∧<br>${toCall > 0 ? 'レイズ' : 'ベット'}</button>` : ''}
       <div class="fan-confirm" id="raise-box" hidden>
+        <div class="raise-track-wrap"><div class="raise-track"><div class="raise-fill" id="raise-fill"></div><div class="raise-thumb" id="raise-thumb"></div></div><div class="raise-track-labels"><span>オールイン</span><span>最小</span></div></div>
         <div class="raise-amount" id="raise-amount"></div>
         <div class="btn-row">
           <button class="btn btn-primary" id="act-raise-go">確定</button>
@@ -955,8 +956,15 @@ function renderHeroActions() {
       </div>
     </div>`;
   const bind = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
-  let raiseAmt = minRaiseTo;
-  const showAmt = () => { const el = $('#raise-amount'); if (el) el.textContent = fmt(raiseAmt); };
+  let raiseAmt = Math.max(minRaiseTo, Math.min(maxRaiseTo, window._raiseAmt || minRaiseTo));
+  const showAmt = () => {
+    window._raiseAmt = raiseAmt;
+    const el = $('#raise-amount');
+    if (el) el.textContent = raiseAmt >= maxRaiseTo ? fmt(raiseAmt) + ' オールイン' : fmt(raiseAmt);
+    const pctFill = maxRaiseTo > minRaiseTo ? (raiseAmt - minRaiseTo) / (maxRaiseTo - minRaiseTo) * 100 : 100;
+    const fill = $('#raise-fill'); if (fill) fill.style.height = pctFill + '%';
+    const thumb = $('#raise-thumb'); if (thumb) thumb.style.bottom = `calc(${pctFill}% - 11px)`;
+  };
   bind('#act-fold', () => heroAct('fold'));
   bind('#act-check', () => heroAct('check'));
   bind('#act-call', () => heroAct('call'));
@@ -980,7 +988,7 @@ function renderHeroActions() {
       const dy = startY - e.clientY;
       if (Math.abs(dy) > 4) moved = true;
       const range = maxRaiseTo - minRaiseTo;
-      raiseAmt = Math.max(minRaiseTo, Math.min(maxRaiseTo, Math.round((startAmt + range * dy / 240) / 25) * 25));
+      raiseAmt = Math.max(minRaiseTo, Math.min(maxRaiseTo, Math.round((startAmt + range * dy / 320) / 25) * 25));
       showAmt();
     });
     const endDrag = () => { startY = null; };

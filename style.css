@@ -597,3 +597,10 @@ body:has(#game-table:not([hidden])) #tabbar{display:none}
 .game-menu[hidden]{display:none}
 .game-menu button{border:none;background:none;text-align:left;padding:12px 14px;font-size:15px;font-weight:700;color:#123;border-radius:10px;cursor:pointer;font-family:inherit}
 .game-menu button:active{background:#e3f0fb}
+
+/* ===== レイズの縦トラック ===== */
+.raise-track-wrap{display:flex;gap:8px;align-items:stretch;justify-content:center;margin-bottom:6px}
+.raise-track{position:relative;width:14px;height:170px;background:rgba(255,255,255,.18);border-radius:8px}
+.raise-fill{position:absolute;left:0;bottom:0;width:100%;background:linear-gradient(180deg,#ffb340,#f07818);border-radius:8px}
+.raise-thumb{position:absolute;left:50%;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #f07818;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.raise-track-labels{display:flex;flex-direction:column;justify-content:space-between;color:#bfe3ff;font-size:11px;font-weight:700;padding:2px 0}
