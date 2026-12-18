@@ -46,6 +46,39 @@ function showTab(tab) {
 $$('#tabbar .tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 $$('[data-goto]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.goto)));
 
+const RANKS = [
+  { name: 'ブロンズ', min: 0, icon: '🥉' },
+  { name: 'シルバー', min: 300, icon: '🥈' },
+  { name: 'ゴールド', min: 700, icon: '🥇' },
+  { name: 'プラチナ', min: 1200, icon: '💎' },
+  { name: 'レジェンド', min: 2000, icon: '👑' }
+];
+const RANK_POINTS = [120, 70, 30, -10, -40, -70];
+function rankState() {
+  const now = new Date();
+  const season = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  let st = store.get('rank', null);
+  if (!st || st.season !== season) {
+    const prev = st && st.season !== season ? { season: st.season, points: st.points } : (st ? st.prev : null);
+    st = { season, points: 0, games: 0, wins: 0, prev };
+    store.set('rank', st);
+  }
+  return st;
+}
+function rankTier(points) {
+  let t = 0;
+  RANKS.forEach((r, i) => { if (points >= r.min) t = i; });
+  return t;
+}
+function startRanked() {
+  const st = rankState();
+  gameMode = 'play';
+  showTab('play');
+  startSession('tourney', false);
+  G.ranked = true;
+  G.rankTier = rankTier(st.points);
+  logLine(`ランク戦開始（${RANKS[G.rankTier].name}帯）`);
+}
 function renderHome() {
   const drills = store.get('drills', []);
   const lessonsDone = store.get('lessonsDone', []);
@@ -78,6 +111,19 @@ function renderHome() {
       ${bar('判断力', judge, allDec.length ? `○△×評価 ${allDec.length}判断の平均` : 'トレーニングで判断すると測れる')}
       ${bar('実戦力', battle, results.length ? '勝ちハンド率と収支から算出' : '対戦すると測れる')}
     </div>`;
+  const rst = rankState();
+  const tier = rankTier(rst.points);
+  const next = RANKS[tier + 1];
+  $('#home-rank').innerHTML = `
+    <div class="card grade-card">
+      <div class="grade-head"><div class="grade-badge rank-badge">${RANKS[tier].icon}</div>
+        <div><div class="grade-title">${RANKS[tier].name}　${rst.points}pt</div>
+        <div class="note">${rst.season}シーズン・${rst.games}戦${rst.wins}勝${next ? `・${next.name}まであと${next.min - rst.points}pt` : '・最高ランク'}${rst.prev ? `・前シーズン ${rst.prev.points}pt` : ''}</div></div>
+      </div>
+      <div class="note">6人トナメ順位でpt変動：1位+120／2位+70／3位+30／4位-10／5位-40／6位-70。上のランクほどCPUが強い。毎月1日に新シーズン。</div>
+      <button class="btn btn-primary" id="rank-start" style="width:100%;margin-top:10px">ランク戦を始める</button>
+    </div>`;
+  $('#rank-start').addEventListener('click', startRanked);
   renderBonus();
 }
 
@@ -810,6 +856,21 @@ function showHandResult(winners, desc, net) {
 function endSession(title) {
   clearTimeout(G.timer);
   G.sessionOver = true;
+  let rankLine = '';
+  if (G.ranked && !G.rankApplied) {
+    G.rankApplied = true;
+    const alive = G.players.filter(p => p.stack > 0).length;
+    const placement = G.players[0].stack > 0 ? alive : alive + 1;
+    const delta = RANK_POINTS[Math.min(5, placement - 1)];
+    const st = rankState();
+    const before = rankTier(st.points);
+    st.points = Math.max(0, st.points + delta);
+    st.games++; if (placement === 1) st.wins++;
+    store.set('rank', st);
+    const after = rankTier(st.points);
+    rankLine = `<div class="result-hero"><div class="rh-num">${placement}位　${delta >= 0 ? '+' : ''}${delta}pt</div>
+      <div class="note">${RANKS[after].icon} ${RANKS[after].name} ${st.points}pt${after > before ? '　🎉 ランクアップ！' : after < before ? '　ランクダウン…' : ''}</div></div>`;
+  }
   $('#game-table').hidden = true;
   const s = G.stats;
   const hero = G.players[0];
@@ -840,7 +901,7 @@ function endSession(title) {
   result.hidden = false;
   result.innerHTML = `
     <div class="card">
-      <h2 class="sec center">${esc(title)}</h2>
+      <h2 class="sec center">${esc(title)}</h2>${rankLine}
       <div class="result-hero"><div class="rh-num">${profit >= 0 ? '+' : ''}${fmt(profit)}</div>
       <div class="note">${s.hands}ハンド／最終持ち点 ${fmt(hero.stack)}／所持チップ ${fmt(bonusState().bankroll)}</div></div>
       <h3 class="sec">傾向</h3>
@@ -882,7 +943,9 @@ function botAct(seat) {
   const opponents = Math.max(1, inHand().filter(q => q !== p).length);
   // 多人数では勝率を割り引く（GTO近似）
   const rawEq = botEquity(p);
-  const eq = Math.pow(rawEq, Math.sqrt(opponents)) + (Math.random() - 0.5) * 0.04;
+  const skill = G.ranked ? G.rankTier : 2;
+  const noise = [0.16, 0.10, 0.04, 0.02, 0.01][skill];
+  const eq = Math.pow(rawEq, Math.sqrt(opponents)) + (Math.random() - 0.5) * 2 * noise;
   const pos = positionOf(seat);
   const cls = C.handClass(p.hole[0], p.hole[1]);
   const maxRaiseTo = p.bet + p.stack;
@@ -890,7 +953,7 @@ function botAct(seat) {
 
   if (G.street === 'preflop' && G.currentBet <= G.bb && toCall <= G.bb) {
     const inRange = (C.OPEN_RANGE_SETS[pos] || C.OPEN_RANGE_SETS.BTN).has(cls);
-    if (inRange && Math.random() < 0.9) raiseTo(G.bb * 2.5);
+    if ((inRange || (skill <= 1 && Math.random() < 0.3)) && Math.random() < 0.9) raiseTo(G.bb * 2.5);
     else if (toCall === 0) applyAction(seat, 'check');
     else applyAction(seat, 'fold');
     return;
@@ -901,8 +964,8 @@ function botAct(seat) {
     const bluff3 = ['A5s', 'A4s', 'KQs', 'QJs', 'JTs'].includes(cls);
     const inRange = (C.OPEN_RANGE_SETS[pos] || C.OPEN_RANGE_SETS.BTN).has(cls);
     if (premium && Math.random() < 0.85) raiseTo(G.currentBet * 3);
-    else if (bluff3 && Math.random() < 0.18) raiseTo(G.currentBet * 3);
-    else if (inRange && eq > 0.42) applyAction(seat, 'call');
+    else if (bluff3 && Math.random() < [0.05, 0.1, 0.18, 0.25, 0.3][skill]) raiseTo(G.currentBet * 3);
+    else if ((inRange || skill === 0) && eq > [0.3, 0.36, 0.42, 0.45, 0.47][skill]) applyAction(seat, 'call');
     else applyAction(seat, 'fold');
     return;
   }
@@ -913,13 +976,13 @@ function botAct(seat) {
     if (eq > 0.78 && Math.random() < 0.75) raiseTo(G.currentBet + (pot + toCall) * 0.75);
     else if (outs >= 9 && Math.random() < 0.15) raiseTo(G.currentBet + (pot + toCall) * 0.75);
     // コールは必要勝率を満たすとき（MDF近似で少しだけ緩める）
-    else if (eq >= req * 0.95) applyAction(seat, 'call');
+    else if (eq >= req * [0.7, 0.85, 0.95, 1.0, 1.02][skill]) applyAction(seat, 'call');
     else applyAction(seat, 'fold');
     return;
   }
   // ベットに直面していない：バリュー中心、ブラフはドロー持ちのみ少量
   const outs = C.estimateOuts(p.hole, G.board).outs;
-  const bluff = outs >= 6 && Math.random() < 0.12;
+  const bluff = outs >= 6 && Math.random() < [0.2, 0.16, 0.12, 0.14, 0.16][skill];
   if (eq > 0.68 || bluff) {
     const frac = eq > 0.8 ? 0.75 : 0.33;
     const size = Math.min(maxRaiseTo, Math.max(G.bb, Math.round(pot * frac / 25) * 25));
