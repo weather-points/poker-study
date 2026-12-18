@@ -1,0 +1,925 @@
+'use strict';
+const C = window.PokerCore;
+const $ = sel => document.querySelector(sel);
+const $$ = sel => [...document.querySelectorAll(sel)];
+const fmt = n => Math.round(n).toLocaleString('ja-JP');
+const pct = x => Math.round(x * 100) + '%';
+const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+// ---------- 保存（localStorage） ----------
+const store = {
+  get(key, def) {
+    try { const v = localStorage.getItem('pokerPWA.' + key); return v ? JSON.parse(v) : def; }
+    catch (e) { return def; }
+  },
+  set(key, val) {
+    try { localStorage.setItem('pokerPWA.' + key, JSON.stringify(val)); } catch (e) { /* 保存不可でも動作継続 */ }
+  }
+};
+const nowStr = () => new Date().toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+// ---------- ナビゲーション ----------
+let currentTab = 'home';
+function showTab(tab) {
+  currentTab = tab;
+  $$('#tabbar .tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  $('#view-home').hidden = tab !== 'home';
+  $('#view-study').hidden = tab !== 'study';
+  $('#view-records').hidden = tab !== 'records';
+  const isGame = tab === 'training' || tab === 'play';
+  $('#view-game').hidden = !isGame;
+  if (tab === 'home') renderHome();
+  if (tab === 'study') renderStudy();
+  if (tab === 'records') renderRecords();
+  if (isGame) enterGameMode(tab);
+  window.scrollTo(0, 0);
+}
+$$('#tabbar .tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+$$('[data-goto]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.goto)));
+
+function renderHome() {
+  const drills = store.get('drills', []);
+  const lessonsDone = store.get('lessonsDone', []);
+  const reviews = store.get('reviews', []);
+  const totalQ = drills.reduce((a, d) => a + d.total, 0);
+  const totalC = drills.reduce((a, d) => a + d.correct, 0);
+  $('#home-stats').innerHTML = `
+    <div class="stat"><div class="num">${lessonsDone.length}/5</div><div class="lbl">レッスン完了</div></div>
+    <div class="stat"><div class="num">${totalQ ? Math.round(totalC / totalQ * 100) + '%' : '—'}</div><div class="lbl">ドリル正答率</div></div>
+    <div class="stat"><div class="num">${reviews.length}</div><div class="lbl">振り返りハンド</div></div>`;
+}
+
+// ---------- 勉強モード ----------
+const LESSONS = [
+  {
+    id: 'odds', title: '必要勝率とポットオッズ', desc: 'コールしていいかは計算で決まる',
+    body: `
+      <p>コールの判断は「勘」ではなく、<b>必要勝率</b>と自分の<b>推定勝率</b>の比較で決まります。</p>
+      <div class="formula">必要勝率 ＝ コール額 ÷（ポット総額＋コール額）</div>
+      <p>例：ポット1,000に相手が500ベット（ポットは1,500）。コール500の必要勝率は 500÷2,000＝<b>25%</b>。自分の手が25%以上勝てるならコールは長期的にプラスです。</p>
+      <h3>ベットサイズと必要勝率の早見表</h3>
+      <table><tr><th>相手のベット</th><th>必要勝率</th></tr>
+      <tr><td>ポットの33%</td><td>約20%</td></tr>
+      <tr><td>ポットの50%</td><td>約25%</td></tr>
+      <tr><td>ポットの75%</td><td>約30%</td></tr>
+      <tr><td>ポットと同額</td><td>約33%</td></tr>
+      <tr><td>ポットの150%</td><td>約38%</td></tr></table>
+      <p>大事なのは、<b>「勝てるかどうか」ではなく「必要勝率を超えているか」</b>。勝率30%しかなくても、必要勝率25%ならコールが正解です。逆に勝率45%でも必要勝率50%ならフォールドが正解。</p>
+      <p>ただし推定勝率は相手のレンジ次第で変わります。相手が強いレンジでベットしているほど、自分の勝率は下がります。まずはこの計算を反射でできるようにしましょう。</p>`
+  },
+  {
+    id: 'outs', title: 'アウツと2-4の法則', desc: 'ドローの勝率を暗算する',
+    body: `
+      <p><b>アウツ</b>とは、引けば勝てそうなカードの枚数です。完成確率は暗算できます。</p>
+      <div class="formula">残り1枚（ターンorリバー）：アウツ×2％　／　残り2枚：アウツ×4％</div>
+      <table><tr><th>ドロー</th><th>アウツ</th><th>1枚</th><th>2枚</th></tr>
+      <tr><td>フラッシュドロー</td><td>9</td><td>約19%</td><td>約35%</td></tr>
+      <tr><td>両面ストレートドロー</td><td>8</td><td>約17%</td><td>約32%</td></tr>
+      <tr><td>ガットショット</td><td>4</td><td>約9%</td><td>約17%</td></tr>
+      <tr><td>オーバーカード2枚</td><td>6</td><td>約13%</td><td>約24%</td></tr></table>
+      <p>使い方：フロップでフラッシュドロー（9アウツ）、相手がポットの50%ベット。必要勝率25%に対して、2枚引けるなら約35%でコール可。ただし「次の1枚だけ」の値段として見るなら約19%で不足し、ターンでもう一度ベットされる分（インプライドオッズ／リバースインプライド）まで考える必要があります。</p>
+      <p>注意点は<b>汚れたアウツ</b>。引いても相手の方が強いカード（例：相手が上のフラッシュドロー）は数えすぎないこと。</p>`
+  },
+  {
+    id: 'preflop', title: 'プリフロップレンジ', desc: 'ポジションで参加範囲が変わる',
+    body: `
+      <p>プリフロップは<b>ポジション</b>で参加できる手の範囲（レンジ）が決まります。後ろのポジションほど、相手の行動を見てから決められるため広く参加できます。</p>
+      <table><tr><th>ポジション</th><th>オープン目安</th></tr>
+      <tr><td>UTG</td><td>約15%</td></tr>
+      <tr><td>MP</td><td>約19%</td></tr>
+      <tr><td>CO</td><td>約27%</td></tr>
+      <tr><td>BTN</td><td>約43%</td></tr>
+      <tr><td>SB</td><td>約35%（レイズ中心）</td></tr></table>
+      <p>原則は3つ。<b>(1) リンプしない</b>（参加するならレイズして主導権を取る）。<b>(2) 前のポジションでは強い手だけ</b>。<b>(3) BTNでは広くスティール</b>してブラインドを奪う。</p>
+      <p>レンジ表タブで13×13の形を眺めて、「ペアは対角線、スーテッドは右上、オフスートは左下」という形のパターンで覚えましょう。完璧な暗記より、境界の手（K9s、A7oなど）が入るかどうかをポジションごとに掴むのが先です。</p>
+      <p>相手のオープンへの対応は、3ベット（強い手＋たまにブラフ）とコール（中程度でポジションがある時）に分け、弱い手は降ります。</p>`
+  },
+  {
+    id: 'tournament', title: 'トーナメント：スタック深さとプッシュ/フォールド', desc: 'BB数で戦略が切り替わる',
+    body: `
+      <p>トーナメントでは<b>残りスタック÷BB（ビッグブラインド）</b>で戦略が変わります。</p>
+      <table><tr><th>スタック</th><th>基本戦略</th></tr>
+      <tr><td>40BB以上</td><td>キャッシュに近い。ポストフロップで戦える</td></tr>
+      <tr><td>20〜40BB</td><td>オープンサイズを小さく、3ベットはオールイン寄り</td></tr>
+      <tr><td>10〜20BB</td><td>プッシュ/フォールドが中心になり始める</td></tr>
+      <tr><td>10BB以下</td><td>基本はオールインかフォールドの二択</td></tr></table>
+      <p>浅いスタックでミニレイズしてフロップで降りるのは最悪手。チップを無駄に減らします。<b>入るなら最後まで、入らないなら降りる</b>を徹底しましょう。</p>
+      <h3>ICMの考え方</h3>
+      <p>賞金圏が近づくと、チップの価値は「増やす」より「失わない」方が重くなります（ICM）。バブル付近では、必要勝率が通常より高くないとコールできません。逆に、相手が降りやすい状況ではプッシュで圧力をかけられます。</p>
+      <p>JOPTのような大会では、序盤はチップを増やす、中盤は浅いスタックの判断を正確に、終盤はICMを意識する、という切り替えがインマネへの鍵です。</p>`
+  },
+  {
+    id: 'gto', title: 'GTO基礎：サイズ・頻度・バリュー/ブラフ', desc: '搾取されないための原理',
+    body: `
+      <p>GTO（ゲーム理論最適）は「相手がどう対応しても搾取されない均衡戦略」。丸暗記ではなく、原理を掴むのが目的です。</p>
+      <h3>1. ベットサイズと守る頻度（MDF）</h3>
+      <div class="formula">MDF ＝ ポット ÷（ポット＋ベット）</div>
+      <p>ポットの50%ベットに対してはレンジの約67%を守らないと、相手はどんな手でもブラフで利益が出てしまいます。逆に自分がブラフする時は、相手が降りすぎる場面を狙います。</p>
+      <h3>2. バリューとブラフの比率</h3>
+      <p>リバーでポットと同額をベットするレンジは、バリュー：ブラフ ≒ 2：1 が均衡の目安。ベットが大きいほどブラフを多く混ぜられます。小さいベットはバリュー寄り（薄いバリュー中心）にします。</p>
+      <h3>3. 頻度で考える</h3>
+      <p>「この手はベットかチェックか」ではなく「この種の手は○%ベットする」と考えます。強い手だけベットすると相手に読まれ、弱い手で降りられ、強い手にだけコールされます。ドローのセミブラフを混ぜるのはこのためです。</p>
+      <p>実戦（特にライブの小規模トーナメント）では、相手の癖に合わせる<b>エクスプロイト</b>の方が利益は大きいことが多いです。GTOは「自分の漏れを塞ぐ土台」として使いましょう。</p>`
+  }
+];
+
+let studyTab = 'lessons';
+$$('#study-tabs .seg').forEach(b => b.addEventListener('click', () => {
+  studyTab = b.dataset.study;
+  $$('#study-tabs .seg').forEach(x => x.classList.toggle('active', x === b));
+  renderStudy();
+}));
+
+function renderStudy() {
+  const body = $('#study-body');
+  if (studyTab === 'lessons') renderLessonList(body);
+  else if (studyTab === 'drills') renderDrillMenu(body);
+  else if (studyTab === 'range') renderRange(body);
+  else renderCalc(body);
+}
+
+function renderLessonList(body) {
+  const done = store.get('lessonsDone', []);
+  body.innerHTML = '<p class="note" style="margin-bottom:12px">上から順に読むのがおすすめ。読み終わったら完了にしよう。</p>' +
+    LESSONS.map((l, i) => `
+    <button class="list-item" data-lesson="${l.id}">
+      <span class="grow"><span class="t">${i + 1}. ${l.title}</span><br><span class="d">${l.desc}</span></span>
+      <span class="badge ${done.includes(l.id) ? 'done' : ''}">${done.includes(l.id) ? '完了' : '未読'}</span>
+    </button>`).join('');
+  body.querySelectorAll('[data-lesson]').forEach(b =>
+    b.addEventListener('click', () => renderLesson(body, b.dataset.lesson)));
+}
+function renderLesson(body, id) {
+  const l = LESSONS.find(x => x.id === id);
+  const done = store.get('lessonsDone', []);
+  body.innerHTML = `
+    <div class="card lesson-body">
+      <h2 class="sec">${l.title}</h2>
+      ${l.body}
+    </div>
+    <button class="btn btn-primary" id="lesson-done">${done.includes(id) ? '完了済み ✓' : '読み終わった（完了にする）'}</button>
+    <div style="height:10px"></div>
+    <button class="btn" id="lesson-back">レッスン一覧に戻る</button>`;
+  $('#lesson-done').addEventListener('click', () => {
+    const d = store.get('lessonsDone', []);
+    if (!d.includes(id)) { d.push(id); store.set('lessonsDone', d); }
+    renderLessonList(body);
+  });
+  $('#lesson-back').addEventListener('click', () => renderLessonList(body));
+  window.scrollTo(0, 0);
+}
+
+// ---------- ドリル ----------
+function renderDrillMenu(body) {
+  const drills = store.get('drills', []);
+  body.innerHTML = '<p class="note" style="margin-bottom:12px">各10問、毎回ランダム生成。解説つき。</p>' +
+    C.DRILL_CATEGORIES.map(cat => {
+      const mine = drills.filter(d => d.category === cat.id);
+      const best = mine.length ? Math.max(...mine.map(d => d.correct)) : null;
+      return `<button class="list-item" data-drill="${cat.id}">
+        <span class="grow"><span class="t">${cat.name}ドリル</span><br>
+        <span class="d">${mine.length ? `挑戦${mine.length}回・ベスト${best}/10` : 'まだ挑戦なし'}</span></span>
+        <span class="mode-arrow">›</span></button>`;
+    }).join('');
+  body.querySelectorAll('[data-drill]').forEach(b =>
+    b.addEventListener('click', () => startDrill(body, b.dataset.drill)));
+}
+function startDrill(body, category) {
+  const questions = Array.from({ length: 10 }, () => C.genDrill(category));
+  let idx = 0, correct = 0;
+  const catName = C.DRILL_CATEGORIES.find(c => c.id === category).name;
+  function show() {
+    if (idx >= questions.length) {
+      const drills = store.get('drills', []);
+      drills.push({ category, correct, total: questions.length, at: nowStr() });
+      store.set('drills', drills.slice(-100));
+      body.innerHTML = `<div class="card center">
+        <div class="q-progress">${catName}ドリル 結果</div>
+        <div class="big-score">${correct} / ${questions.length}</div>
+        <p>${correct >= 9 ? '完璧に近い。この調子。' : correct >= 7 ? '良い感じ。間違えた問題の解説をもう一度見よう。' : 'レッスンを読み直してから再挑戦しよう。'}</p>
+      </div>
+      <button class="btn btn-primary" id="drill-again">もう一度（新しい問題）</button>
+      <div style="height:10px"></div>
+      <button class="btn" id="drill-back">ドリル一覧に戻る</button>`;
+      $('#drill-again').addEventListener('click', () => startDrill(body, category));
+      $('#drill-back').addEventListener('click', () => renderDrillMenu(body));
+      return;
+    }
+    const q = questions[idx];
+    body.innerHTML = `<div class="card">
+      <div class="q-progress">${catName}ドリル　${idx + 1} / ${questions.length}問目　正解 ${correct}</div>
+      <div class="q-text">${esc(q.question)}</div>
+      <div id="choices">${q.choices.map((ch, i) =>
+        `<button class="choice" data-i="${i}">${esc(ch)}</button>`).join('')}</div>
+      <div id="drill-explain"></div>
+    </div>`;
+    body.querySelectorAll('.choice').forEach(btn => btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.i);
+      const isRight = i === q.answerIndex;
+      if (isRight) correct++;
+      body.querySelectorAll('.choice').forEach((b2, j) => {
+        b2.disabled = true;
+        if (j === q.answerIndex) b2.classList.add('correct');
+        else if (j === i) b2.classList.add('wrong');
+      });
+      $('#drill-explain').innerHTML = `
+        <div class="explain"><b>${isRight ? '正解！' : '不正解'}</b><br>${esc(q.explanation)}</div>
+        <button class="btn btn-primary" id="drill-next">${idx + 1 >= questions.length ? '結果を見る' : '次の問題'}</button>`;
+      $('#drill-next').addEventListener('click', () => { idx++; show(); });
+    }));
+  }
+  show();
+}
+
+// ---------- レンジ表 ----------
+function renderRange(body) {
+  let pos = 'BTN';
+  function draw() {
+    const set = C.OPEN_RANGE_SETS[pos];
+    let cells = '';
+    for (let r = 14; r >= 2; r--) {
+      for (let c = 14; c >= 2; c--) {
+        let cls;
+        if (r === c) cls = C.RANKS[r - 2] + C.RANKS[c - 2];
+        else if (r > c) cls = C.RANKS[r - 2] + C.RANKS[c - 2] + 's';
+        else cls = C.RANKS[c - 2] + C.RANKS[r - 2] + 'o';
+        cells += `<div class="range-cell ${set.has(cls) ? 'in' : ''} ${r === c ? 'pair' : ''}">${cls}</div>`;
+      }
+    }
+    body.innerHTML = `
+      <div class="pos-row">${['UTG', 'MP', 'CO', 'BTN', 'SB'].map(p =>
+        `<button class="chip-btn ${p === pos ? 'active' : ''}" data-pos="${p}">${p}</button>`).join('')}</div>
+      <div class="card">
+        <div style="font-size:18px;font-weight:800">${pos} オープンレンジ（目安・約${Math.round(C.rangePercent(set))}%）</div>
+        <div class="range-grid">${cells}</div>
+        <p class="note">対角線＝ペア、右上＝スーテッド、左下＝オフスート。色付きがレイズでオープンする目安の範囲です。相手やスタックで調整してください。</p>
+      </div>`;
+    body.querySelectorAll('[data-pos]').forEach(b => b.addEventListener('click', () => { pos = b.dataset.pos; draw(); }));
+  }
+  draw();
+}
+
+// ---------- 計算機 ----------
+function renderCalc(body) {
+  body.innerHTML = `
+    <div class="card">
+      <h2 class="sec">ポットオッズ計算機</h2>
+      <div class="field"><label>ポット総額（相手のベット込み）</label>
+        <input id="calc-pot" type="number" inputmode="numeric" value="1500"></div>
+      <div class="field"><label>コール額</label>
+        <input id="calc-call" type="number" inputmode="numeric" value="500"></div>
+      <div class="calc-result" id="calc-out"></div>
+    </div>
+    <div class="card">
+      <h2 class="sec">アウツ計算機</h2>
+      <div class="field"><label>アウツ枚数</label>
+        <input id="calc-outs" type="number" inputmode="numeric" value="9"></div>
+      <div class="calc-result" id="outs-out"></div>
+    </div>`;
+  function update() {
+    const pot = Number($('#calc-pot').value) || 0;
+    const call = Number($('#calc-call').value) || 0;
+    const req = C.requiredEquity(pot, call);
+    $('#calc-out').innerHTML = call > 0
+      ? `必要勝率 <span class="big">${pct(req)}</span><br><span class="note">これ以上の勝率が見込めればコールは長期的にプラス。</span>`
+      : '<span class="note">コール額を入れてください。</span>';
+    const outs = Math.max(0, Math.min(21, Number($('#calc-outs').value) || 0));
+    $('#outs-out').innerHTML =
+      `残り1枚で完成 <span class="big">${pct(C.outsToEquity(outs, 1))}</span><br>` +
+      `残り2枚で完成 <span class="big">${pct(C.outsToEquity(outs, 2))}</span>`;
+  }
+  ['calc-pot', 'calc-call', 'calc-outs'].forEach(id => $('#' + id).addEventListener('input', update));
+  update();
+}
+
+// ---------- 対戦 ----------
+const BOT_DEFS = [
+  { name: 'タロウ', avatar: '🦊', loose: 1.15, agg: 1.2 },
+  { name: 'ハナ', avatar: '🐰', loose: 0.85, agg: 0.8 },
+  { name: 'ゴロー', avatar: '🦁', loose: 1.3, agg: 1.5 },
+  { name: 'ミキ', avatar: '🐱', loose: 0.95, agg: 1.0 },
+  { name: 'シン', avatar: '🦉', loose: 0.75, agg: 0.9 }
+];
+const POS_NAMES = ['BTN', 'SB', 'BB', 'UTG', 'MP', 'CO']; // ボタンからの相対
+const TOURNEY_LEVELS = [[25, 50], [50, 100], [75, 150], [100, 200], [150, 300], [200, 400], [300, 600], [400, 800], [600, 1200], [800, 1600]];
+let G = null; // ゲーム状態
+let gameMode = 'training';
+
+function enterGameMode(mode) {
+  gameMode = mode;
+  if (!G || G.mode !== mode || G.sessionOver) renderGameSetup();
+}
+function renderGameSetup() {
+  $('#game-table').hidden = true;
+  $('#game-result').hidden = true;
+  const isTraining = gameMode === 'training';
+  $('#game-setup').hidden = false;
+  $('#game-setup').innerHTML = `
+    <div class="card">
+      <h2 class="sec">${isTraining ? '🎯 トレーニング' : '🃏 プレイ'}モード</h2>
+      <p>${isTraining
+        ? 'ボット5人と6人卓で対戦。学習表示をONにすると、自分の番に必要勝率・推定勝率・アウツが見えます。1ハンドごとに判断へ○△×評価と目安の最適解を解説します。'
+        : 'ヒントなしの実戦。終了時に参加率・攻撃性・コール率などの傾向と、大きなミス、次に意識すべき点を総評します。'}</p>
+      <div class="field"><label>形式</label>
+        <div class="pos-row" id="format-row">
+          <button class="chip-btn active" data-format="cash">キャッシュ（50/100）</button>
+          <button class="chip-btn" data-format="tourney">ミニトーナメント</button>
+        </div>
+      </div>
+      ${isTraining ? `<div class="toggle-row" style="margin:14px 0">
+        <div><b>学習表示</b><div class="note">OFFにすると自力判断→振り返りで答え合わせ</div></div>
+        <label class="switch"><input type="checkbox" id="learn-toggle" checked><span class="track"></span></label>
+      </div>` : ''}
+      <button class="btn btn-primary" id="start-session">対戦スタート（持ち点10,000）</button>
+      <p class="note" style="margin-top:10px">※ 評価は簡易モデルの目安です。ソルバーの厳密なGTO解ではありません。</p>
+    </div>`;
+  let format = 'cash';
+  $$('#format-row .chip-btn').forEach(b => b.addEventListener('click', () => {
+    format = b.dataset.format;
+    $$('#format-row .chip-btn').forEach(x => x.classList.toggle('active', x === b));
+  }));
+  $('#start-session').addEventListener('click', () => {
+    startSession(format, isTraining ? $('#learn-toggle').checked : false);
+  });
+}
+
+function startSession(format, learnOn) {
+  G = {
+    mode: gameMode, format, learnOn, sessionOver: false,
+    players: [{ name: 'あなた', avatar: '😎', stack: 10000, isHero: true, loose: 1, agg: 1 }]
+      .concat(BOT_DEFS.map(b => ({ ...b, stack: 10000, isHero: false }))),
+    button: Math.floor(Math.random() * 6),
+    handNum: 0, board: [], pot: 0, street: 'preflop',
+    decisions: [], sessionDecisions: [], log: [],
+    stats: { hands: 0, vpip: 0, pfr: 0, calls: 0, folds: 0, bets: 0, raises: 0, checks: 0, facingBet: 0, startStack: 10000 },
+    timer: null
+  };
+  $('#game-setup').hidden = true;
+  $('#game-result').hidden = true;
+  $('#game-table').hidden = false;
+  startHand();
+}
+function blinds() {
+  if (G.format === 'cash') return [50, 100];
+  const level = Math.min(TOURNEY_LEVELS.length - 1, Math.floor((G.handNum - 1) / 6));
+  return TOURNEY_LEVELS[level];
+}
+function activePlayers() { return G.players.filter(p => p.stack > 0 || p.committed > 0); }
+function inHand() { return G.players.filter(p => !p.folded); }
+function positionOf(seat) {
+  const rel = (seat - G.button + 6) % 6;
+  return POS_NAMES[rel];
+}
+function logLine(s) {
+  G.log.unshift(s);
+  G.log = G.log.slice(0, 30);
+  $('#game-log').innerHTML = G.log.map(l => `<div>${esc(l)}</div>`).join('');
+}
+
+function startHand() {
+  clearTimeout(G.timer);
+  // トーナメント: 脱落処理 / キャッシュ: ボット補充
+  G.players.forEach(p => {
+    if (p.stack <= 0 && G.format === 'cash' && !p.isHero) p.stack = 10000;
+  });
+  const alive = G.players.filter(p => p.stack > 0);
+  const hero = G.players[0];
+  if (hero.stack <= 0) { endSession(G.format === 'tourney' ? '脱落しました' : '持ち点がなくなりました'); return; }
+  if (G.format === 'tourney' && alive.length === 1) { endSession('優勝！'); return; }
+  G.handNum++;
+  G.stats.hands++;
+  // ボタンを次の生存者へ
+  do { G.button = (G.button + 1) % 6; } while (G.players[G.button].stack <= 0);
+  const [sb, bb] = blinds();
+  G.sb = sb; G.bb = bb;
+  const deck = C.shuffle(C.newDeck());
+  G.deck = deck;
+  G.board = [];
+  G.pot = 0;
+  G.street = 'preflop';
+  G.decisions = [];
+  G.handOver = false;
+  G.vpipCounted = false; G.pfrCounted = false;
+  G.players.forEach(p => {
+    p.hole = p.stack > 0 ? [deck.pop(), deck.pop()] : [];
+    p.folded = p.stack <= 0;
+    p.allin = false;
+    p.bet = 0; p.committed = 0; p.acted = false; p.lastAction = '';
+  });
+  // ブラインド（生存者だけで回す簡易処理）
+  const order = seatOrderFrom(G.button); // BTN,SB,BB,UTG...
+  const aliveOrder = order.filter(i => G.players[i].stack > 0);
+  const sbSeat = alive.length === 2 ? G.button : aliveOrder[1];
+  const bbSeat = alive.length === 2 ? aliveOrder[1] : aliveOrder[2];
+  postBlind(sbSeat, sb, 'SB');
+  postBlind(bbSeat, bb, 'BB');
+  G.currentBet = bb;
+  G.minRaise = bb;
+  G.toAct = nextActor(bbSeat);
+  logLine(`--- ハンド${G.handNum}（${sb}/${bb}）あなたは${positionOf(0)} ---`);
+  renderGame();
+  advance();
+}
+function seatOrderFrom(button) { return [0, 1, 2, 3, 4, 5].map(i => (button + i) % 6); }
+function postBlind(seat, amount, label) {
+  const p = G.players[seat];
+  const pay = Math.min(amount, p.stack);
+  p.stack -= pay; p.bet += pay; p.committed += pay;
+  if (p.stack === 0) p.allin = true;
+  p.lastAction = label + ' ' + fmt(pay);
+}
+function needsAction(p) {
+  return !p.folded && !p.allin && p.stack > 0 && (!p.acted || p.bet < G.currentBet);
+}
+function nextActor(fromSeat) {
+  for (let i = 1; i <= 6; i++) {
+    const seat = (fromSeat + i) % 6;
+    if (needsAction(G.players[seat])) return seat;
+  }
+  return -1;
+}
+function totalPot() { return G.pot + G.players.reduce((a, p) => a + p.bet, 0); }
+
+function advance() {
+  if (G.handOver) return;
+  const remaining = inHand();
+  if (remaining.length === 1) { finishHand([remaining[0]], '全員フォールド'); return; }
+  const actor = G.toAct;
+  if (actor === -1 || !needsAction(G.players[actor])) {
+    const nxt = nextActor(actor === -1 ? G.button : actor);
+    if (nxt === -1) { nextStreet(); return; }
+    G.toAct = nxt;
+  }
+  renderGame();
+  const p = G.players[G.toAct];
+  if (p.isHero) { renderHeroActions(); return; }
+  G.timer = setTimeout(() => botAct(G.toAct), 750);
+}
+
+function applyAction(seat, action, raiseTo) {
+  const p = G.players[seat];
+  const toCall = Math.max(0, G.currentBet - p.bet);
+  p.acted = true;
+  if (action === 'fold') {
+    p.folded = true; p.lastAction = 'フォールド';
+    logLine(`${p.name}: フォールド`);
+  } else if (action === 'check') {
+    p.lastAction = 'チェック';
+    logLine(`${p.name}: チェック`);
+  } else if (action === 'call') {
+    const pay = Math.min(toCall, p.stack);
+    p.stack -= pay; p.bet += pay; p.committed += pay;
+    if (p.stack === 0) p.allin = true;
+    p.lastAction = (p.allin ? 'オールイン ' : 'コール ') + fmt(p.bet);
+    logLine(`${p.name}: ${p.lastAction}`);
+  } else { // bet / raise / allin
+    const target = Math.min(raiseTo, p.bet + p.stack);
+    const pay = target - p.bet;
+    const raiseSize = target - G.currentBet;
+    p.stack -= pay; p.bet = target; p.committed += pay;
+    if (p.stack === 0) p.allin = true;
+    if (target > G.currentBet) {
+      if (raiseSize >= G.minRaise) G.minRaise = raiseSize;
+      G.currentBet = target;
+      G.players.forEach(q => { if (q !== p && !q.folded && !q.allin) q.acted = q.bet >= G.currentBet ? q.acted : false; });
+    }
+    p.lastAction = (p.allin ? 'オールイン ' : (toCall > 0 ? 'レイズ ' : 'ベット ')) + fmt(p.bet);
+    logLine(`${p.name}: ${p.lastAction}`);
+  }
+  G.toAct = nextActor(seat);
+  advance();
+}
+
+function nextStreet() {
+  // ベットをポットへ
+  G.players.forEach(p => { G.pot += p.bet; p.bet = 0; p.acted = false; if (!p.folded) p.lastAction = ''; });
+  G.currentBet = 0; G.minRaise = G.bb;
+  const canAct = inHand().filter(p => !p.allin && p.stack > 0);
+  if (G.street === 'river' || canAct.length <= 1 && inHand().length > 1 && G.board.length === 5) {
+    showdown(); return;
+  }
+  if (G.street === 'preflop') { G.street = 'flop'; G.board.push(G.deck.pop(), G.deck.pop(), G.deck.pop()); }
+  else if (G.street === 'flop') { G.street = 'turn'; G.board.push(G.deck.pop()); }
+  else if (G.street === 'turn') { G.street = 'river'; G.board.push(G.deck.pop()); }
+  else { showdown(); return; }
+  logLine(`${streetName()} ${G.board.map(C.cardStr).join(' ')}（ポット${fmt(G.pot)}）`);
+  renderGame();
+  if (canAct.length <= 1) { // 全員オールイン等: ボードを流す
+    G.timer = setTimeout(nextStreet, 900);
+    return;
+  }
+  G.toAct = nextActor(G.button);
+  advance();
+}
+function streetName() {
+  return { preflop: 'プリフロップ', flop: 'フロップ', turn: 'ターン', river: 'リバー' }[G.street];
+}
+
+function showdown() {
+  G.players.forEach(p => { G.pot += p.bet; p.bet = 0; });
+  // サイドポット計算
+  const contenders = inHand();
+  const levels = [...new Set(G.players.map(p => p.committed).filter(x => x > 0))].sort((a, b) => a - b);
+  let prev = 0;
+  const wins = new Map();
+  levels.forEach(level => {
+    const contributors = G.players.filter(p => p.committed >= level);
+    const potPart = (level - prev) * contributors.length;
+    prev = level;
+    const eligible = contenders.filter(p => p.committed >= level);
+    if (!eligible.length || potPart <= 0) return;
+    let best = null;
+    eligible.forEach(p => {
+      const s = C.evaluate(p.hole.concat(G.board));
+      if (!best || C.compareScore(s, best) > 0) best = s;
+    });
+    const winners = eligible.filter(p => C.compareScore(C.evaluate(p.hole.concat(G.board)), best) === 0);
+    winners.forEach(w => wins.set(w, (wins.get(w) || 0) + Math.floor(potPart / winners.length)));
+  });
+  const winnerList = [...wins.keys()];
+  const desc = contenders.map(p =>
+    `${p.name} ${p.hole.map(C.cardStr).join(' ')}（${C.CATEGORY_NAMES[C.categoryOf(p.hole.concat(G.board))]}）`).join(' / ');
+  wins.forEach((amount, p) => { p.stack += amount; });
+  logLine('ショーダウン: ' + desc);
+  finishHand(winnerList, desc, wins);
+}
+
+function finishHand(winners, desc, winsMap) {
+  G.handOver = true;
+  clearTimeout(G.timer);
+  const hero = G.players[0];
+  const heroWon = winsMap ? (winsMap.get(hero) || 0) : (winners.includes(hero) ? totalPot() : 0);
+  if (!winsMap && winners.includes(hero)) hero.stack += totalPot();
+  else if (!winsMap) winners[0].stack += totalPot();
+  G.pot = 0;
+  G.players.forEach(p => p.bet = 0);
+  const net = heroWon - hero.committed;
+  logLine(winners.includes(hero) ? `あなたが${fmt(heroWon)}獲得` : `${winners.map(w => w.name).join('・')}が獲得`);
+  renderGame();
+  // 記録保存
+  const results = store.get('gameResults', []);
+  results.push({ mode: G.mode, format: G.format, net, at: nowStr() });
+  store.set('gameResults', results.slice(-200));
+  if (G.mode === 'training' && G.decisions.length) {
+    const reviews = store.get('reviews', []);
+    reviews.push({
+      at: nowStr(), hole: hero.hole.map(C.cardStr).join(' '),
+      board: G.board.map(C.cardStr).join(' '), net,
+      decisions: G.decisions
+    });
+    store.set('reviews', reviews.slice(-50));
+  }
+  showHandResult(winners, desc, net);
+}
+
+function gradeBadge(g) {
+  const cls = g === '○' ? 'grade-ok' : g === '△' ? 'grade-mid' : 'grade-ng';
+  return `<span class="grade ${cls}">${g}</span>`;
+}
+function showHandResult(winners, desc, net) {
+  const hero = G.players[0];
+  const result = $('#game-result');
+  result.hidden = false;
+  let reviewHtml = '';
+  if (G.mode === 'training') {
+    reviewHtml = `<div class="card"><h3 class="sec" style="margin-top:0">このハンドの振り返り（目安）</h3>` +
+      (G.decisions.length ? G.decisions.map(d => `
+        <div class="review-item">${gradeBadge(d.grade)}
+          <div><div class="rt">${esc(d.streetLabel)}・${esc(d.position)} ${esc(d.holeClass)} → ${esc(d.actionLabel)}</div>
+          <div class="ro">目安の最適解：${esc(d.optimal)}</div>
+          <div class="rd">${esc(d.reason)}</div></div>
+        </div>`).join('') : '<p class="note">このハンドでは判断がありませんでした。</p>') +
+      `<p class="note">※ 簡易モデルによる目安の評価です。ソルバーの厳密なGTO解ではありません。</p></div>`;
+  }
+  const heroBust = hero.stack <= 0;
+  const tourneyWin = G.format === 'tourney' && G.players.filter(p => p.stack > 0).length === 1 && !heroBust;
+  result.innerHTML = `
+    <div class="card center">
+      <div class="result-hero">
+        <div>${winners.includes(hero) ? '🏆 あなたの勝ち' : esc(winners.map(w => w.name).join('・')) + ' の勝ち'}</div>
+        <div class="rh-num">${net >= 0 ? '+' : ''}${fmt(net)}</div>
+        <div class="note">${esc(desc)}</div>
+      </div>
+    </div>
+    ${reviewHtml}
+    ${heroBust || tourneyWin
+      ? `<button class="btn btn-primary" id="to-summary">総評を見る</button>`
+      : `<button class="btn btn-primary" id="next-hand">次のハンドへ</button>
+         <div style="height:10px"></div>
+         <button class="btn" id="to-summary">ここで終了して総評を見る</button>`}`;
+  const next = $('#next-hand');
+  if (next) next.addEventListener('click', () => { result.hidden = true; startHand(); });
+  $('#to-summary').addEventListener('click', () => endSession(tourneyWin ? '優勝！' : heroBust ? '持ち点がなくなりました' : 'セッション終了'));
+  result.scrollIntoView({ behavior: 'smooth' });
+}
+
+function endSession(title) {
+  clearTimeout(G.timer);
+  G.sessionOver = true;
+  $('#game-table').hidden = true;
+  const s = G.stats;
+  const hero = G.players[0];
+  const profit = hero.stack - s.startStack;
+  const vpip = s.hands ? s.vpip / s.hands : 0;
+  const pfr = s.hands ? s.pfr / s.hands : 0;
+  const aggression = (s.bets + s.raises) / Math.max(1, s.calls);
+  const callRate = s.facingBet ? s.calls / s.facingBet : 0;
+  const mistakes = G.sessionDecisions.filter(d => d.grade === '×');
+  const points = [];
+  if (vpip > 0.42) points.push('参加率が高めです。特に前のポジションではレンジを締めましょう（UTGは約15%目安）。');
+  if (vpip < 0.18 && s.hands >= 10) points.push('参加率が低めです。BTN・COではもっと広くオープンしてブラインドを奪いましょう。');
+  if (pfr < vpip * 0.5 && s.vpip >= 5) points.push('コール参加が多くレイズが少なめです。入るならレイズで主導権を取る意識を。');
+  if (aggression < 0.8 && s.calls >= 5) points.push('受け身寄りです。強い手とドローではベット／レイズで圧力をかけましょう。');
+  if (callRate > 0.55 && s.facingBet >= 8) points.push('ベットへのコールが多めです。必要勝率と推定勝率を比べて、合わない場面は降りましょう。');
+  if (mistakes.length >= 3) points.push(`大きなミス（×評価）が${mistakes.length}回ありました。トレーニングモードで必要勝率表示を見ながら復習しましょう。`);
+  if (!points.length) points.push('大きな崩れはありません。この調子で、迷ったハンドを振り返り履歴で見直しましょう。');
+  const summaries = store.get('playSummaries', []);
+  summaries.push({ mode: G.mode, format: G.format, hands: s.hands, profit, at: nowStr() });
+  store.set('playSummaries', summaries.slice(-50));
+  const result = $('#game-result');
+  result.hidden = false;
+  result.innerHTML = `
+    <div class="card">
+      <h2 class="sec center">${esc(title)}</h2>
+      <div class="result-hero"><div class="rh-num">${profit >= 0 ? '+' : ''}${fmt(profit)}</div>
+      <div class="note">${s.hands}ハンド／最終持ち点 ${fmt(hero.stack)}</div></div>
+      <h3 class="sec">傾向</h3>
+      <div class="record-row"><span>参加率（VPIP）</span><b>${pct(vpip)}</b></div>
+      <div class="record-row"><span>プリフロップレイズ率</span><b>${pct(pfr)}</b></div>
+      <div class="record-row"><span>攻撃性（ベット+レイズ）÷コール</span><b>${aggression.toFixed(1)}</b></div>
+      <div class="record-row"><span>ベットへのコール率</span><b>${pct(callRate)}</b></div>
+      <h3 class="sec">大きなミス（×評価 ${mistakes.length}回）</h3>
+      ${mistakes.length ? mistakes.slice(0, 5).map(d => `
+        <div class="review-item">${gradeBadge('×')}<div>
+          <div class="rt">${esc(d.streetLabel)}・${esc(d.position)} ${esc(d.holeClass)} → ${esc(d.actionLabel)}</div>
+          <div class="ro">目安の最適解：${esc(d.optimal)}</div>
+          <div class="rd">${esc(d.reason)}</div></div></div>`).join('')
+        : '<p class="note">大きなミスはありませんでした。</p>'}
+      <h3 class="sec">次に意識すべき点</h3>
+      <ul class="tight">${points.slice(0, 3).map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+      <p class="note">※ 簡易モデルによる目安の評価です。ソルバーの厳密なGTO解ではありません。</p>
+    </div>
+    <button class="btn btn-primary" id="again-session">もう一度対戦する</button>
+    <div style="height:10px"></div>
+    <button class="btn" id="back-home">ホームに戻る</button>`;
+  $('#again-session').addEventListener('click', renderGameSetup);
+  $('#back-home').addEventListener('click', () => showTab('home'));
+  window.scrollTo(0, 0);
+}
+
+// ---------- ボット ----------
+function botEquity(p) {
+  if (G.street === 'preflop') return C.preflopStrength(p.hole);
+  const cat = C.categoryOf(p.hole.concat(G.board));
+  const outs = C.estimateOuts(p.hole, G.board).outs;
+  const base = [0.18, 0.42, 0.62, 0.74, 0.82, 0.86, 0.93, 0.97, 0.99][cat];
+  return Math.min(0.99, base + outs * 0.012);
+}
+function botAct(seat) {
+  if (G.handOver || G.toAct !== seat) return;
+  const p = G.players[seat];
+  const toCall = Math.max(0, G.currentBet - p.bet);
+  const pot = totalPot();
+  const eq = botEquity(p) + (Math.random() - 0.5) * 0.08;
+  const pos = positionOf(seat);
+  const cls = C.handClass(p.hole[0], p.hole[1]);
+  const maxRaiseTo = p.bet + p.stack;
+
+  if (G.street === 'preflop' && G.currentBet <= G.bb && toCall <= G.bb) {
+    // 誰もレイズしていない
+    const inRange = (C.OPEN_RANGE_SETS[pos] || C.OPEN_RANGE_SETS.BTN).has(cls);
+    if (inRange && Math.random() < 0.92) {
+      const size = Math.min(maxRaiseTo, Math.max(G.currentBet + G.minRaise, G.bb * (2.2 + Math.random() * 0.8)));
+      applyAction(seat, 'raise', Math.round(size / 25) * 25);
+    } else if (toCall === 0) applyAction(seat, 'check');
+    else if (eq > 0.62 * p.loose) applyAction(seat, 'call');
+    else applyAction(seat, 'fold');
+    return;
+  }
+  if (toCall > 0) {
+    const req = C.requiredEquity(pot, toCall);
+    const premium = ['AA', 'KK', 'QQ', 'AKs', 'AKo'].includes(cls);
+    if ((eq > 0.74 || premium && G.street === 'preflop') && Math.random() < 0.8 * p.agg) {
+      const size = Math.min(maxRaiseTo, Math.max(G.currentBet + G.minRaise, G.currentBet * 2.6));
+      applyAction(seat, 'raise', Math.round(size / 25) * 25);
+    } else if (eq >= req * (1.25 / p.loose)) applyAction(seat, 'call');
+    else if (Math.random() < 0.04 * p.agg && p.stack > toCall * 4) {
+      const size = Math.min(maxRaiseTo, Math.max(G.currentBet + G.minRaise, G.currentBet * 2.5));
+      applyAction(seat, 'raise', Math.round(size / 25) * 25); // たまにブラフ
+    } else applyAction(seat, 'fold');
+    return;
+  }
+  // ベットに直面していない
+  const bluff = Math.random() < 0.07 * p.agg;
+  if (eq > 0.6 || bluff) {
+    const frac = 0.4 + Math.random() * 0.45;
+    const size = Math.min(maxRaiseTo, Math.max(G.bb, Math.round(pot * frac / 25) * 25));
+    applyAction(seat, 'bet', size);
+  } else applyAction(seat, 'check');
+}
+
+// ---------- ヒーローのアクション ----------
+function heroSnapshot() {
+  const hero = G.players[0];
+  const toCall = Math.max(0, G.currentBet - hero.bet);
+  const pot = totalPot();
+  const opponents = Math.max(1, inHand().filter(p => !p.isHero).length);
+  const estEq = C.estimateEquity(hero.hole, G.board, opponents, 250);
+  const outsInfo = C.estimateOuts(hero.hole, G.board);
+  const pos = positionOf(0);
+  const cls = C.handClass(hero.hole[0], hero.hole[1]);
+  return {
+    street: G.street, streetLabel: streetName(), position: pos, holeClass: cls,
+    pot, toCall, reqEq: C.requiredEquity(pot, toCall), estEq,
+    outs: outsInfo.outs, outsNotes: outsInfo.notes,
+    inRange: (C.OPEN_RANGE_SETS[pos] || C.OPEN_RANGE_SETS.BTN).has(cls),
+    stackBB: Math.round(hero.stack / G.bb)
+  };
+}
+function renderHeroActions() {
+  const hero = G.players[0];
+  const snap = heroSnapshot();
+  G.currentSnap = snap;
+  // 学習パネル
+  const panel = $('#learn-panel');
+  if (G.mode === 'training' && G.learnOn) {
+    panel.hidden = false;
+    panel.innerHTML = `
+      <div class="lp-title">🎯 学習表示（目安）　${snap.position}・${snap.holeClass}・残り${snap.stackBB}BB</div>
+      <div class="learn-grid">
+        <div class="learn-item"><div class="lv">${snap.toCall > 0 ? pct(snap.reqEq) : '—'}</div><div class="ll">必要勝率${snap.toCall > 0 ? `（コール${fmt(snap.toCall)}）` : ''}</div></div>
+        <div class="learn-item"><div class="lv">${pct(snap.estEq)}</div><div class="ll">推定勝率（相手ランダム想定）</div></div>
+        <div class="learn-item"><div class="lv">${snap.outs}枚</div><div class="ll">アウツ目安</div></div>
+        <div class="learn-item"><div class="lv">${snap.inRange ? 'レンジ内' : 'レンジ外'}</div><div class="ll">${snap.position}オープンレンジ</div></div>
+      </div>
+      ${snap.outsNotes.length ? `<div class="learn-notes">${esc(snap.outsNotes.join('、'))}</div>` : ''}`;
+  } else if (G.mode === 'training') {
+    panel.hidden = false;
+    panel.innerHTML = `<div class="lp-title">🎯 学習表示OFF</div>
+      <div class="learn-notes">自力で判断しよう。答え合わせはハンド終了後の振り返りで。</div>`;
+  } else panel.hidden = true;
+
+  const toCall = snap.toCall;
+  const minRaiseTo = Math.min(hero.bet + hero.stack, G.currentBet + G.minRaise);
+  const maxRaiseTo = hero.bet + hero.stack;
+  const canRaise = maxRaiseTo > G.currentBet;
+  $('#action-panel').innerHTML = `
+    <div class="action-row">
+      ${toCall > 0 ? `<button class="act-btn act-fold" id="act-fold">フォールド</button>` : ''}
+      ${toCall === 0
+        ? `<button class="act-btn act-check" id="act-check">チェック</button>`
+        : `<button class="act-btn act-call" id="act-call">コール ${fmt(Math.min(toCall, hero.stack))}</button>`}
+      ${canRaise ? `<button class="act-btn act-raise" id="act-raise-open">${toCall > 0 ? 'レイズ' : 'ベット'}</button>` : ''}
+    </div>
+    <div class="raise-box" id="raise-box" hidden>
+      <div class="raise-amount" id="raise-amount"></div>
+      <input type="range" id="raise-slider" min="${minRaiseTo}" max="${maxRaiseTo}" step="25" value="${minRaiseTo}">
+      <div class="preset-row">
+        ${[0.33, 0.5, 0.75, 1].map(f => `<button class="chip-btn" data-frac="${f}">ポット${Math.round(f * 100)}%</button>`).join('')}
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="act-raise-go">確定</button>
+        <button class="btn" id="act-allin" style="background:linear-gradient(180deg,#c62f3b,#9c2230);color:#fff">オールイン</button>
+      </div>
+    </div>`;
+  const bind = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
+  bind('#act-fold', () => heroAct('fold'));
+  bind('#act-check', () => heroAct('check'));
+  bind('#act-call', () => heroAct('call'));
+  bind('#act-raise-open', () => { $('#raise-box').hidden = !$('#raise-box').hidden; updateRaiseAmount(); });
+  bind('#act-raise-go', () => heroAct(toCall > 0 ? 'raise' : 'bet', Number($('#raise-slider').value)));
+  bind('#act-allin', () => heroAct('allin', maxRaiseTo));
+  const slider = $('#raise-slider');
+  function updateRaiseAmount() {
+    if (slider) $('#raise-amount').textContent = fmt(Number(slider.value));
+  }
+  if (slider) {
+    slider.addEventListener('input', updateRaiseAmount);
+    updateRaiseAmount();
+    $$('#raise-box [data-frac]').forEach(b => b.addEventListener('click', () => {
+      const target = Math.round((G.currentBet + (snap.pot + toCall) * Number(b.dataset.frac)) / 25) * 25;
+      slider.value = Math.max(minRaiseTo, Math.min(maxRaiseTo, target));
+      updateRaiseAmount();
+    }));
+  }
+}
+function heroAct(action, raiseTo) {
+  const snap = G.currentSnap || heroSnapshot();
+  const graded = C.gradeDecision({ ...snap, action });
+  const labels = { fold: 'フォールド', check: 'チェック', call: 'コール', bet: 'ベット', raise: 'レイズ', allin: 'オールイン' };
+  const record = { ...snap, action, actionLabel: labels[action] + (raiseTo ? ' ' + fmt(raiseTo) : ''), ...graded };
+  G.decisions.push(record);
+  G.sessionDecisions.push(record);
+  // 統計
+  const s = G.stats;
+  if (snap.toCall > 0) s.facingBet++;
+  if (action === 'call') s.calls++;
+  if (action === 'fold') s.folds++;
+  if (action === 'check') s.checks++;
+  if (action === 'bet') s.bets++;
+  if (action === 'raise' || action === 'allin') s.raises++;
+  if (G.street === 'preflop') {
+    if (['call', 'raise', 'allin'].includes(action) && !G.vpipCounted) { s.vpip++; G.vpipCounted = true; }
+    if (['raise', 'allin'].includes(action) && !G.pfrCounted) { s.pfr++; G.pfrCounted = true; }
+  }
+  $('#action-panel').innerHTML = '';
+  $('#learn-panel').hidden = true;
+  applyAction(0, action === 'allin' ? 'raise' : action, raiseTo);
+}
+
+// ---------- 描画 ----------
+function cardHtml(c, small) {
+  if (!c) return `<div class="pcard ${small ? 'small' : ''} empty"></div>`;
+  const red = c.s === 1 || c.s === 2;
+  return `<div class="pcard ${small ? 'small' : ''} ${red ? 'red' : ''}"><span>${C.RANKS[c.r - 2]}</span><span class="suit">${C.SUITS[c.s]}</span></div>`;
+}
+const SEAT_POS = [[50, 91], [15, 74], [15, 27], [50, 9], [85, 27], [85, 74]];
+function renderGame() {
+  if (!G) return;
+  const [sb, bb] = blinds();
+  $('#game-info').innerHTML = `
+    <span>${G.mode === 'training' ? '🎯 トレーニング' : '🃏 プレイ'}・${G.format === 'cash' ? 'キャッシュ' : 'トーナメント'}</span>
+    <span class="gold">ハンド${G.handNum}　${sb}/${bb}</span>`;
+  $('#pot-label').textContent = totalPot() > 0 ? 'ポット ' + fmt(totalPot()) : '';
+  $('#street-label').textContent = G.handOver ? '' : streetName();
+  $('#board').innerHTML = [0, 1, 2, 3, 4].map(i => cardHtml(G.board[i])).join('');
+  $('#seats').innerHTML = G.players.map((p, seat) => {
+    const [x, y] = SEAT_POS[seat];
+    const showCards = !p.isHero && p.hole.length && !p.folded;
+    const reveal = G.handOver && showCards;
+    return `<div class="seat ${p.folded ? 'folded' : ''} ${G.toAct === seat && !G.handOver ? 'acting' : ''}"
+      style="left:${x}%;top:${y}%">
+      <div class="scards">${showCards
+        ? (reveal ? p.hole.map(c => cardHtml(c, true)).join('') : '<div class="pcard small back"></div><div class="pcard small back"></div>')
+        : ''}</div>
+      <div class="avatar">${p.avatar}</div>
+      <div class="sname">${esc(p.name)}<span class="spos">${positionOf(seat)}</span></div>
+      <div class="sstack">${fmt(p.stack)}</div>
+      ${p.bet > 0 ? `<div class="sbet">${fmt(p.bet)}</div>` : (p.lastAction ? `<div class="sbet">${esc(p.lastAction)}</div>` : '')}
+    </div>`;
+  }).join('');
+  const hero = G.players[0];
+  const made = hero.hole.length && G.board.length >= 3 && !hero.folded
+    ? C.CATEGORY_NAMES[C.categoryOf(hero.hole.concat(G.board))] : '';
+  $('#hero-area').innerHTML = `
+    <div id="hero-cards">${hero.hole.map(c => cardHtml(c)).join('')}</div>
+    <div id="hero-meta">
+      <div class="hm-name">あなた（${positionOf(0)}）${hero.folded ? '・フォールド済み' : ''}</div>
+      <div class="hm-stack">${fmt(hero.stack)}</div>
+      <div class="hm-hand">${hero.hole.length ? C.handClass(hero.hole[0], hero.hole[1]) : ''}${made ? '・現在 ' + made : ''}</div>
+    </div>`;
+  if (G.toAct !== 0 || G.handOver) {
+    $('#action-panel').innerHTML = G.handOver ? '' :
+      `<div class="center note" style="padding:14px">${esc(G.players[G.toAct] ? G.players[G.toAct].name : '')} の番…</div>`;
+    if (G.mode !== 'training' || G.handOver) $('#learn-panel').hidden = true;
+  }
+}
+
+// ---------- 記録 ----------
+function renderRecords() {
+  const drills = store.get('drills', []);
+  const done = store.get('lessonsDone', []);
+  const reviews = store.get('reviews', []).slice().reverse();
+  const summaries = store.get('playSummaries', []).slice().reverse();
+  const results = store.get('gameResults', []);
+  const totalNet = results.reduce((a, r) => a + r.net, 0);
+  const drillRows = C.DRILL_CATEGORIES.map(cat => {
+    const mine = drills.filter(d => d.category === cat.id);
+    if (!mine.length) return `<div class="record-row"><span>${cat.name}</span><span class="sub">未挑戦</span></div>`;
+    const acc = Math.round(mine.reduce((a, d) => a + d.correct, 0) / mine.reduce((a, d) => a + d.total, 0) * 100);
+    return `<div class="record-row"><span>${cat.name}</span><b>正答率${acc}%</b><span class="sub">${mine.length}回・ベスト${Math.max(...mine.map(d => d.correct))}/10</span></div>`;
+  }).join('');
+  $('#records-body').innerHTML = `
+    <div class="card">
+      <h2 class="sec">学習の記録</h2>
+      <div class="record-row"><span>レッスン完了</span><b>${done.length} / 5</b></div>
+      ${drillRows}
+    </div>
+    <div class="card">
+      <h2 class="sec">対戦の記録</h2>
+      <div class="record-row"><span>通算ハンド</span><b>${results.length}</b></div>
+      <div class="record-row"><span>通算収支（チップ）</span><b>${totalNet >= 0 ? '+' : ''}${fmt(totalNet)}</b></div>
+      ${summaries.slice(0, 8).map(s => `
+        <div class="record-row"><span>${s.mode === 'training' ? 'トレーニング' : 'プレイ'}・${s.format === 'cash' ? 'キャッシュ' : 'トーナメント'} ${s.hands}ハンド</span>
+        <b>${s.profit >= 0 ? '+' : ''}${fmt(s.profit)}</b><span class="sub">${esc(s.at)}</span></div>`).join('')}
+    </div>
+    <div class="card">
+      <h2 class="sec">振り返り履歴（トレーニング）</h2>
+      ${reviews.length ? reviews.slice(0, 10).map(r => `
+        <div class="record-row"><span>${esc(r.hole)}${r.board ? ' ／ ' + esc(r.board) : ''}</span>
+        <b>${r.net >= 0 ? '+' : ''}${fmt(r.net)}</b><span class="sub">${esc(r.at)}</span></div>
+        ${r.decisions.map(d => `<div class="review-item">${gradeBadge(d.grade)}<div>
+          <div class="rt">${esc(d.streetLabel)}・${esc(d.position)} ${esc(d.holeClass)} → ${esc(d.actionLabel)}</div>
+          <div class="ro">目安の最適解：${esc(d.optimal)}</div>
+          <div class="rd">${esc(d.reason)}</div></div></div>`).join('')}`).join('')
+        : '<p class="note">まだ振り返りがありません。トレーニングモードで対戦すると、ここに残ります。</p>'}
+    </div>`;
+}
+
+// ---------- 起動 ----------
+renderHome();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* オフライン対応なしでも動作 */ });
+  });
+}

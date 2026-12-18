@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>ポーカー勉強</title>
+<meta name="description" content="テキサスホールデムの勉強と対戦ができるアプリ。必要勝率・レンジ・トーナメント・GTO基礎。">
+<meta name="theme-color" content="#0b3d2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ポーカー勉強">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="appbar">
+  <div id="appbar-title">ポーカー勉強</div>
+  <div id="appbar-sub">目安モデルで学ぶホールデム</div>
+</header>
+
+<main id="main">
+  <!-- ホーム -->
+  <section class="view" id="view-home">
+    <div class="hero card">
+      <div class="hero-title">小規模優勝 → JOPTインマネへ</div>
+      <p class="hero-text">弱点の「必要勝率・オッズ」と「ハンドレンジ」から固めよう。勉強して、トレーニングで判断を磨いて、プレイで試す。</p>
+      <div id="home-stats" class="stat-row"></div>
+    </div>
+    <button class="mode-card" data-goto="study">
+      <span class="mode-icon">📚</span>
+      <span class="mode-body"><span class="mode-name">勉強モード</span>
+      <span class="mode-desc">レッスン5つ・ドリル5種・レンジ表・計算機</span></span>
+      <span class="mode-arrow">›</span>
+    </button>
+    <button class="mode-card" data-goto="training">
+      <span class="mode-icon">🎯</span>
+      <span class="mode-body"><span class="mode-name">トレーニング</span>
+      <span class="mode-desc">必要勝率を見ながら対戦、1ハンドごとに○△×評価</span></span>
+      <span class="mode-arrow">›</span>
+    </button>
+    <button class="mode-card" data-goto="play">
+      <span class="mode-icon">🃏</span>
+      <span class="mode-body"><span class="mode-name">プレイモード</span>
+      <span class="mode-desc">ヒントなし実戦、終了後に傾向と総評</span></span>
+      <span class="mode-arrow">›</span>
+    </button>
+    <p class="note">※ 評価・推定勝率はレンジ表とポットオッズ等による簡易モデルの「目安」です。ソルバーの厳密なGTO解ではありません。</p>
+  </section>
+
+  <!-- 勉強 -->
+  <section class="view" id="view-study" hidden>
+    <div class="segmented" id="study-tabs">
+      <button data-study="lessons" class="seg active">レッスン</button>
+      <button data-study="drills" class="seg">ドリル</button>
+      <button data-study="range" class="seg">レンジ表</button>
+      <button data-study="calc" class="seg">計算機</button>
+    </div>
+    <div id="study-body"></div>
+  </section>
+
+  <!-- 対戦（トレーニング/プレイ共用） -->
+  <section class="view" id="view-game" hidden>
+    <div id="game-setup"></div>
+    <div id="game-table" hidden>
+      <div id="game-info"></div>
+      <div id="table-wrap">
+        <div id="table">
+          <div id="board-area">
+            <div id="pot-label"></div>
+            <div id="board"></div>
+            <div id="street-label"></div>
+          </div>
+          <div id="seats"></div>
+        </div>
+      </div>
+      <div id="hero-area"></div>
+      <div id="learn-panel" hidden></div>
+      <div id="action-panel"></div>
+      <div id="game-log"></div>
+    </div>
+    <div id="game-result" hidden></div>
+  </section>
+
+  <!-- 記録 -->
+  <section class="view" id="view-records" hidden>
+    <div id="records-body"></div>
+  </section>
+</main>
+
+<nav id="tabbar">
+  <button data-tab="home" class="tab active"><span class="tab-icon">🏠</span><span>ホーム</span></button>
+  <button data-tab="study" class="tab"><span class="tab-icon">📚</span><span>勉強</span></button>
+  <button data-tab="training" class="tab"><span class="tab-icon">🎯</span><span>トレーニング</span></button>
+  <button data-tab="play" class="tab"><span class="tab-icon">🃏</span><span>プレイ</span></button>
+  <button data-tab="records" class="tab"><span class="tab-icon">📊</span><span>記録</span></button>
+</nav>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
