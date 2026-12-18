@@ -949,8 +949,6 @@ function renderHeroActions() {
         <div class="raise-track-wrap"><div class="raise-track"><div class="raise-fill" id="raise-fill"></div><div class="raise-thumb" id="raise-thumb"></div></div><div class="raise-track-labels"><span>オールイン</span><span>最小</span></div></div>
         <div class="raise-amount" id="raise-amount"></div>
         <div class="btn-row">
-          <button class="btn" id="act-raise-minus">−</button>
-          <button class="btn" id="act-raise-plus">＋</button>
           <button class="btn btn-primary" id="act-raise-go">確定</button>
           <button class="btn" id="act-raise-back">戻る</button>
           <button class="btn" id="act-allin" style="background:linear-gradient(180deg,#c62f3b,#9c2230);color:#fff">オールイン</button>
@@ -972,8 +970,6 @@ function renderHeroActions() {
   bind('#act-call', () => heroAct('call'));
   bind('#act-raise-go', () => heroAct(toCall > 0 ? 'raise' : 'bet', raiseAmt));
   bind('#act-raise-back', () => { $('#raise-box').hidden = true; });
-  bind('#act-raise-minus', () => { raiseAmt = Math.max(minRaiseTo, raiseAmt - blinds()[1]); showAmt(); });
-  bind('#act-raise-plus', () => { raiseAmt = Math.min(maxRaiseTo, raiseAmt + blinds()[1]); showAmt(); });
   const track = $('.raise-track');
   if (track) {
     const fromY = e => {

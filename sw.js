@@ -1,12 +1,12 @@
 'use strict';
 /* オフラインキャッシュ（相対パス、サブパス配信対応） */
-const CACHE = 'poker-pwa-v29';
+const CACHE = 'poker-pwa-v30';
 const ASSETS = [
   './',
   'index.html',
-  'style.css?v=29',
-  'core.js?v=29',
-  'app.js?v=29',
+  'style.css?v=30',
+  'core.js?v=30',
+  'app.js?v=30',
   'manifest.json',
   'icons/icon.svg'
 ];
