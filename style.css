@@ -606,3 +606,15 @@ body:has(#game-table:not([hidden])) #tabbar{display:none}
 .raise-track-labels{display:flex;flex-direction:column;justify-content:space-between;color:#bfe3ff;font-size:11px;font-weight:700;padding:2px 0}
 .raise-track{touch-action:none;width:22px}
 .fan-confirm .btn-row{flex-wrap:wrap}
+
+/* ===== ホーム：タブ復活＋グレード ===== */
+body:has(#view-home:not([hidden])) #tabbar{display:flex}
+.grade-card{padding:16px}
+.grade-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.grade-badge{width:64px;height:64px;border-radius:50%;background:linear-gradient(180deg,#ffb340,#f07818);color:#fff;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(240,120,24,.4);flex:none}
+.grade-title{font-size:19px;font-weight:900}
+.grade-row{display:flex;align-items:center;gap:10px;margin-top:10px}
+.grade-label{width:52px;font-weight:800;font-size:13px}
+.grade-bar{flex:1;height:10px;background:#e3eef7;border-radius:6px;overflow:hidden}
+.grade-bar>div{height:100%;background:linear-gradient(90deg,#29b6f6,#0d7fd6);border-radius:6px}
+.grade-note{font-size:11.5px;color:#7fa3c4;margin:2px 0 0 62px}

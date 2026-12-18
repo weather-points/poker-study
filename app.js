@@ -56,6 +56,28 @@ function renderHome() {
     <div class="stat"><div class="num">${lessonsDone.length}/5</div><div class="lbl">レッスン完了</div></div>
     <div class="stat"><div class="num">${totalQ ? Math.round(totalC / totalQ * 100) + '%' : '—'}</div><div class="lbl">ドリル正答率</div></div>
     <div class="stat"><div class="num">${reviews.length}</div><div class="lbl">振り返りハンド</div></div>`;
+  // グレード計算
+  const results = store.get('gameResults', []);
+  const drillAcc = totalQ ? totalC / totalQ : 0;
+  const understand = Math.round(lessonsDone.length / 5 * 40 + drillAcc * 60 * Math.min(1, totalQ / 50));
+  const allDec = reviews.flatMap(r => r.decisions || []);
+  const judge = allDec.length ? Math.round(allDec.reduce((a, d) => a + (d.grade === '○' ? 1 : d.grade === '△' ? 0.5 : 0), 0) / allDec.length * 100) : 0;
+  const wins = results.filter(r => r.net > 0).length;
+  const profit = results.reduce((a, r) => a + r.net, 0);
+  const battle = results.length ? Math.round(Math.min(100, Math.max(0, wins / results.length * 120 + Math.max(-20, Math.min(20, profit / 500))))) : 0;
+  const overall = Math.round(understand * 0.35 + judge * 0.4 + battle * 0.25);
+  const grade = overall >= 85 ? 'S' : overall >= 70 ? 'A' : overall >= 55 ? 'B' : overall >= 40 ? 'C' : 'D';
+  const bar = (label, v, note) => `<div class="grade-row"><span class="grade-label">${label}</span><div class="grade-bar"><div style="width:${v}%"></div></div><b>${v}</b></div><div class="grade-note">${note}</div>`;
+  $('#home-grade').innerHTML = `
+    <div class="card grade-card">
+      <div class="grade-head"><div class="grade-badge">${grade}</div>
+        <div><div class="grade-title">総合グレード ${overall}点</div>
+        <div class="note">${results.length}ハンド・収支 ${profit >= 0 ? '+' : ''}${fmt(profit)}・勝ちハンド率 ${results.length ? Math.round(wins / results.length * 100) + '%' : '—'}</div></div>
+      </div>
+      ${bar('理解度', understand, `レッスン${lessonsDone.length}/5・ドリル正答率${totalQ ? Math.round(drillAcc * 100) + '%' : '—'}（${totalQ}問）`)}
+      ${bar('判断力', judge, allDec.length ? `○△×評価 ${allDec.length}判断の平均` : 'トレーニングで判断すると測れる')}
+      ${bar('実戦力', battle, results.length ? '勝ちハンド率と収支から算出' : '対戦すると測れる')}
+    </div>`;
   renderBonus();
 }
 
