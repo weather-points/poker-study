@@ -487,3 +487,11 @@ input,select,textarea{background:#fff;color:var(--text);border:1px solid #c4dcee
 #game-info{color:#fff}
 #game-info .gold{color:#ffe082}
 .seat .sstack{color:#ffe082}
+
+/* ===== ホームはランチャー画面、下部タブなし ===== */
+body:has(#view-home:not([hidden])) #tabbar{display:none}
+.mode-card[data-goto="records"]{background:linear-gradient(120deg,#ff8a00,#ffb300)}
+#view-home .mode-card{min-height:92px;margin-bottom:14px}
+#view-home .mode-icon{font-size:38px}
+#view-home .hero{padding:20px}
+#view-home .hero-title{font-size:22px}
