@@ -414,3 +414,11 @@ body{position:fixed;inset:0;height:auto;padding-bottom:0}
 #game-log{height:auto;font-size:14px;font-weight:700;color:#e8e2cf;background:rgba(255,255,255,.06);border-radius:10px;padding:7px 12px;text-align:center}
 #hero-area{padding:6px 12px}
 #hero-cards .pcard{width:44px;height:62px}
+
+/* ===== 卓の高さを画面に合わせる ===== */
+#table-wrap{height:clamp(235px,36dvh,330px)}
+.seat.s1 .sbet,.seat.s2 .sbet{right:-46px;top:58%}
+.seat.s4 .sbet,.seat.s5 .sbet{left:-46px;top:58%}
+#learn-panel{padding:8px 10px}
+.learn-item .lv{font-size:18px}
+#action-panel .btn{padding:12px 6px}
