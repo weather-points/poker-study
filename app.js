@@ -124,7 +124,6 @@ function startRanked() {
   logLine(`ランク戦開始（${RANKS[G.rankTier].name}帯）`);
 }
 function renderHome() {
-  renderProfileBar();
   const drills = store.get('drills', []);
   const lessonsDone = store.get('lessonsDone', []);
   const reviews = store.get('reviews', []);
