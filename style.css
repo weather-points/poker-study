@@ -757,3 +757,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#16233d 0%,#0b1220 55%)}
 .game-menu button{color:#fff}
 .game-menu button:active{background:#22365c}
 #game-menu-btn{background:rgba(201,162,39,.2);border:1px solid rgba(201,162,39,.55);color:#f3d98b}
+
+/* v48 上バーの重なり解消 */
+#game-info{font-size:13px;line-height:1.35}
+#learn-panel{top:66px}

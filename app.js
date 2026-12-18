@@ -1091,7 +1091,7 @@ function renderHeroActions() {
         ${toCall > 0 ? `<button class="fan-half fan-fold" id="act-fold">FOLD<br><small>フォールド</small></button>` : ''}
         ${toCall === 0
           ? `<button class="fan-half fan-call" id="act-check">CHECK<br><small>チェック</small></button>`
-          : `<button class="fan-half fan-call" id="act-call">コール<br>+${fmt(Math.min(toCall, hero.stack))}</button>`}
+          : `<button class="fan-half fan-call" id="act-call">CALL<br><small>コール ${fmt(Math.min(toCall, hero.stack))}</small></button>`}
       </div>
       ${canRaise ? `<button class="fan-raise" id="act-raise-open">∧<br>${toCall > 0 ? 'レイズ' : 'ベット'}</button>` : ''}
       <div class="fan-confirm" id="raise-box" hidden>
