@@ -761,3 +761,13 @@ body{background:radial-gradient(120% 60% at 50% 0%,#16233d 0%,#0b1220 55%)}
 /* v48 上バーの重なり解消 */
 #game-info{font-size:13px;line-height:1.35}
 #learn-panel{top:66px}
+
+/* v49 絵文字を廃し金チップ表示に統一 */
+.bonus-coin{width:44px;height:44px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#2a3a5c,#0d1526 72%);border:3px solid #c9a227;color:#f3d98b;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:20px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.bonus-sheet .big-coin{width:88px;height:88px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#2a3a5c,#0d1526 72%);border:4px solid #c9a227;color:#f3d98b;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:40px;font-weight:700;line-height:1;box-shadow:0 0 0 5px rgba(201,162,39,.18),0 8px 20px rgba(0,0,0,.5)}
+.bonus-inner{background:linear-gradient(160deg,#1a2742,#111a2e);border:1px solid rgba(212,175,55,.45);border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.bonus-title{color:#f3d98b}
+.bonus-sub{color:#9aa8bf}
+
+/* 飛んだプレイヤーは薄く表示 */
+.seat.folded .avatar{opacity:.45;filter:grayscale(.7)}

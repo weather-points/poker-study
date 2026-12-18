@@ -39,7 +39,7 @@ function renderProfileBar() {
   const cur = currentProfileId();
   $('#home-profile').innerHTML = `
     <div class="card profile-card">
-      <span class="profile-label">👤 プレイヤー</span>
+      <span class="profile-label">プレイヤー</span>
       <select id="profile-select" class="profile-select">
         ${list.map(pr => `<option value="${pr.id}" ${pr.id === cur ? 'selected' : ''}>${esc(pr.name)}</option>`).join('')}
       </select>
@@ -91,11 +91,11 @@ $$('#tabbar .tab').forEach(b => b.addEventListener('click', () => showTab(b.data
 $$('[data-goto]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.goto)));
 
 const RANKS = [
-  { name: 'ブロンズ', min: 0, icon: '🥉' },
-  { name: 'シルバー', min: 300, icon: '🥈' },
-  { name: 'ゴールド', min: 700, icon: '🥇' },
-  { name: 'プラチナ', min: 1200, icon: '💎' },
-  { name: 'レジェンド', min: 2000, icon: '👑' }
+  { name: 'ブロンズ', min: 0 },
+  { name: 'シルバー', min: 300 },
+  { name: 'ゴールド', min: 700 },
+  { name: 'プラチナ', min: 1200 },
+  { name: 'レジェンド', min: 2000 }
 ];
 const RANK_POINTS = [100, 60, 30, 0, -20, -40];
 function rankState() {
@@ -197,7 +197,7 @@ function renderBonus() {
   const { st, claimedToday, nextStreak, amount, tomorrowAmount } = bonusInfo();
   el.innerHTML = `
     <div class="bonus-inner">
-      <div class="bonus-coin">🪙</div>
+      <div class="bonus-coin">道</div>
       <div class="bonus-body">
         <div class="bonus-title">所持チップ ${fmt(st.bankroll)}</div>
         <div class="bonus-sub">${claimedToday
@@ -222,7 +222,7 @@ function claimBonus() {
   const dayInCycle = ((nextStreak - 1) % 7) + 1;
   modal.innerHTML = `
     <div class="bonus-sheet">
-      <div class="big-coin">🪙</div>
+      <div class="big-coin">道</div>
       <div class="bonus-title">ログインボーナス</div>
       <div class="bonus-amount">+${fmt(amount)}</div>
       <div class="bonus-sub">連続ログイン${nextStreak}日目／所持チップ ${fmt(st.bankroll)}</div>
@@ -594,7 +594,7 @@ function renderGameSetup() {
   $('#game-setup').hidden = false;
   $('#game-setup').innerHTML = `
     <div class="card">
-      <h2 class="sec">${isTraining ? '🎯 トレーニング' : '🃏 プレイ'}モード</h2>
+      <h2 class="sec">${isTraining ? 'トレーニング' : 'プレイ'}モード</h2>
       <p>${isTraining
         ? 'ボット5人と6人卓で対戦。学習表示をONにすると、自分の番に必要勝率・推定勝率・アウツが見えます。1ハンドごとに判断へ○△×評価と目安の最適解を解説します。'
         : 'ヒントなしの実戦。終了時に参加率・攻撃性・コール率などの傾向と、大きなミス、次に意識すべき点を総評します。'}</p>
@@ -645,8 +645,17 @@ function blinds() {
 function activePlayers() { return G.players.filter(p => p.stack > 0 || p.committed > 0); }
 function inHand() { return G.players.filter(p => !p.folded); }
 function positionOf(seat) {
-  const rel = (seat - G.button + 6) % 6;
-  return POS_NAMES[rel];
+  // 飛んだ（持ち点0）プレイヤーはポジションから除外する
+  if (G.players[seat].stack <= 0 && G.players[seat].committed <= 0) return '飛び';
+  const aliveOrder = seatOrderFrom(G.button).filter(i => G.players[i].stack > 0 || G.players[i].committed > 0);
+  const idx = aliveOrder.indexOf(seat);
+  if (idx < 0) return '飛び';
+  if (aliveOrder.length === 2) return idx === 0 ? 'BTN' : 'BB';
+  const names = ['BTN', 'SB', 'BB', 'UTG', 'MP', 'CO'].slice(0, aliveOrder.length);
+  // 残り人数が少ない時はUTG側から詰める（例: 5人ならBTN/SB/BB/UTG/CO）
+  const full = ['BTN', 'SB', 'BB', 'UTG', 'MP', 'CO'];
+  const picked = aliveOrder.length === 6 ? full : full.filter(n => n !== 'MP').slice(0, aliveOrder.length);
+  return picked[idx] || names[idx];
 }
 function logLine(s) {
   G.log.unshift(s);
@@ -880,7 +889,7 @@ function showHandResult(winners, desc, net) {
   result.innerHTML = `
     <div class="card center">
       <div class="result-hero">
-        <div>${winners.includes(hero) ? '🏆 あなたの勝ち' : esc(winners.map(w => w.name).join('・')) + ' の勝ち'}</div>
+        <div>${winners.includes(hero) ? 'あなたの勝ち' : esc(winners.map(w => w.name).join('・')) + ' の勝ち'}</div>
         <div class="rh-num">${net >= 0 ? '+' : ''}${fmt(net)}</div>
         <div class="note">${esc(desc)}</div>
       </div>
@@ -913,7 +922,7 @@ function endSession(title) {
     store.set('rank', st);
     const after = rankTier(st.points);
     rankLine = `<div class="result-hero"><div class="rh-num">${placement}位　${delta >= 0 ? '+' : ''}${delta}pt</div>
-      <div class="note">${RANKS[after].icon} ${RANKS[after].name} ${st.points}pt${after > before ? '　🎉 ランクアップ！' : after < before ? '　ランクダウン…' : ''}</div></div>`;
+      <div class="note">${RANKS[after].name} ${st.points}pt${after > before ? '　ランクアップ！' : after < before ? '　ランクダウン…' : ''}</div></div>`;
   }
   $('#game-table').hidden = true;
   const s = G.stats;
@@ -1061,7 +1070,7 @@ function renderHeroActions() {
   if (G.mode === 'training' && G.learnOn) {
     panel.hidden = false;
     panel.innerHTML = `
-      <div class="lp-title">🎯 学習表示（目安）　${snap.position}・${snap.holeClass}・残り${snap.stackBB}BB${snap.toCall > 0 ? '・コール' + fmt(snap.toCall) : ''}</div>
+      <div class="lp-title">学習表示（目安）　${snap.position}・${snap.holeClass}・残り${snap.stackBB}BB${snap.toCall > 0 ? '・コール' + fmt(snap.toCall) : ''}</div>
       <div class="learn-grid">
         <div class="learn-item"><div class="lv">${snap.toCall > 0 ? pct(snap.reqEq) : '—'}</div><div class="ll">必要勝率</div></div>
         <div class="learn-item"><div class="lv">${pct(snap.estEq)}</div><div class="ll">推定勝率</div></div>
@@ -1071,7 +1080,7 @@ function renderHeroActions() {
       ${snap.outsNotes.length ? `<div class="learn-notes">${esc(snap.outsNotes.join('、'))}</div>` : ''}`;
   } else if (G.mode === 'training') {
     panel.hidden = false;
-    panel.innerHTML = `<div class="lp-title">🎯 学習表示OFF</div>
+    panel.innerHTML = `<div class="lp-title">学習表示OFF</div>
       <div class="learn-notes">自力で判断しよう。答え合わせはハンド終了後の振り返りで。</div>`;
   } else panel.hidden = true;
 
@@ -1204,7 +1213,7 @@ function renderGame() {
         <button id="gm-home">ホームに戻る</button>
       </span>
     </span>
-    <span>${G.mode === 'training' ? '🎯 トレーニング' : '🃏 プレイ'}・${G.format === 'cash' ? 'キャッシュ' : 'トーナメント'}</span>
+    <span>${G.mode === 'training' ? 'トレーニング' : 'プレイ'}・${G.format === 'cash' ? 'キャッシュ' : 'トーナメント'}</span>
     <span class="gold">ハンド${G.handNum}　${sb}/${bb}${G.format === 'tourney' ? `　Lv${Math.min(TOURNEY_LEVELS.length, Math.floor((G.handNum - 1) / 6) + 1)}${Math.floor((G.handNum - 1) / 6) < TOURNEY_LEVELS.length - 1 ? `（次まであと${6 - ((G.handNum - 1) % 6)}ハンド）` : '（最終）'}` : ''}</span>`;
   const gmBtn = $('#game-menu-btn');
   if (gmBtn) gmBtn.addEventListener('click', () => { $('#game-menu').hidden = !$('#game-menu').hidden; });
