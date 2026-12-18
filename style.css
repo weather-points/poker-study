@@ -816,3 +816,8 @@ body{background:radial-gradient(120% 60% at 50% 0%,#16233d 0%,#0b1220 55%)}
   100%{transform:translateY(0) rotateY(0) scale(1);opacity:1}
 }
 .pcard.deal-in{animation:dealIn .7s cubic-bezier(.25,.8,.35,1) both}
+
+/* ホーム画面起動時の見切れ・白帯対策 */
+html{background:#0b1220;height:100%}
+body{position:fixed;inset:0;height:100dvh;max-height:100dvh}
+#tabbar{padding-bottom:max(env(safe-area-inset-bottom),10px)}

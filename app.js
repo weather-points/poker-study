@@ -1,13 +1,5 @@
 
 // ホーム画面起動時、iOSが画面高さを短く返すことがあるため実画面高さに合わせる
-(function fitStandaloneHeight() {
-  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-  if (!standalone) return;
-  const apply = () => { document.body.style.height = Math.max(window.innerHeight, window.screen.height) + 'px'; };
-  apply();
-  window.addEventListener('resize', apply);
-  window.addEventListener('orientationchange', () => setTimeout(apply, 300));
-})();
 'use strict';
 const C = window.PokerCore;
 const $ = sel => document.querySelector(sel);
