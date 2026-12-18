@@ -828,3 +828,7 @@ body{padding-top:env(safe-area-inset-top)}
 /* 上部余白の二重掛けを解消：セーフエリアはアプリバー側だけ */
 body{padding-top:0}
 #appbar{padding-top:calc(10px + env(safe-area-inset-top))}
+
+/* 下の余白対策：dvhではなく画面全体の高さに合わせる */
+html,body{height:100%}
+body{height:-webkit-fill-available;max-height:none;padding-bottom:0}
