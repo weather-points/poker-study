@@ -16,16 +16,60 @@ const fmt = n => Math.round(n).toLocaleString('ja-JP');
 const pct = x => Math.round(x * 100) + '%';
 const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
-// ---------- 保存（localStorage） ----------
+// ---------- 保存（localStorage・プロフィール別） ----------
+function profileList() {
+  try { return JSON.parse(localStorage.getItem('pokerPWA.profiles')) || [{ id: 'main', name: 'メイン' }]; }
+  catch (e) { return [{ id: 'main', name: 'メイン' }]; }
+}
+function currentProfileId() {
+  try { return localStorage.getItem('pokerPWA.currentProfile') || 'main'; } catch (e) { return 'main'; }
+}
 const store = {
+  prefix() { const id = currentProfileId(); return id === 'main' ? 'pokerPWA.' : 'pokerPWA.' + id + '.'; },
   get(key, def) {
-    try { const v = localStorage.getItem('pokerPWA.' + key); return v ? JSON.parse(v) : def; }
+    try { const v = localStorage.getItem(this.prefix() + key); return v ? JSON.parse(v) : def; }
     catch (e) { return def; }
   },
   set(key, val) {
-    try { localStorage.setItem('pokerPWA.' + key, JSON.stringify(val)); } catch (e) { /* 保存不可でも動作継続 */ }
+    try { localStorage.setItem(this.prefix() + key, JSON.stringify(val)); } catch (e) { /* 保存不可でも動作継続 */ }
   }
 };
+function renderProfileBar() {
+  const list = profileList();
+  const cur = currentProfileId();
+  $('#home-profile').innerHTML = `
+    <div class="card profile-card">
+      <span class="profile-label">👤 プレイヤー</span>
+      <select id="profile-select" class="profile-select">
+        ${list.map(pr => `<option value="${pr.id}" ${pr.id === cur ? 'selected' : ''}>${esc(pr.name)}</option>`).join('')}
+      </select>
+      <button class="chip-btn" id="profile-add">＋追加</button>
+      ${cur !== 'main' ? '<button class="chip-btn" id="profile-del">削除</button>' : ''}
+    </div>`;
+  $('#profile-select').addEventListener('change', e => {
+    localStorage.setItem('pokerPWA.currentProfile', e.target.value);
+    renderHome();
+  });
+  $('#profile-add').addEventListener('click', () => {
+    const name = prompt('プレイヤー名を入力');
+    if (!name || !name.trim()) return;
+    const list2 = profileList();
+    const id = 'p' + Date.now().toString(36);
+    list2.push({ id, name: name.trim().slice(0, 12) });
+    localStorage.setItem('pokerPWA.profiles', JSON.stringify(list2));
+    localStorage.setItem('pokerPWA.currentProfile', id);
+    renderHome();
+  });
+  const del = $('#profile-del');
+  if (del) del.addEventListener('click', () => {
+    if (!confirm('このプレイヤーのデータを削除しますか？')) return;
+    const id = currentProfileId();
+    Object.keys(localStorage).filter(k => k.startsWith('pokerPWA.' + id + '.')).forEach(k => localStorage.removeItem(k));
+    localStorage.setItem('pokerPWA.profiles', JSON.stringify(profileList().filter(pr => pr.id !== id)));
+    localStorage.setItem('pokerPWA.currentProfile', 'main');
+    renderHome();
+  });
+}
 const nowStr = () => new Date().toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 // ---------- ナビゲーション ----------
@@ -80,6 +124,7 @@ function startRanked() {
   logLine(`ランク戦開始（${RANKS[G.rankTier].name}帯）`);
 }
 function renderHome() {
+  renderProfileBar();
   const drills = store.get('drills', []);
   const lessonsDone = store.get('lessonsDone', []);
   const reviews = store.get('reviews', []);

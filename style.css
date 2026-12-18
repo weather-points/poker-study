@@ -619,3 +619,6 @@ body:has(#view-home:not([hidden])) #tabbar{display:flex}
 .grade-bar>div{height:100%;background:linear-gradient(90deg,#29b6f6,#0d7fd6);border-radius:6px}
 .grade-note{font-size:11.5px;color:#7fa3c4;margin:2px 0 0 62px}
 .rank-badge{background:linear-gradient(180deg,#7e57c2,#4527a0);font-size:30px}
+.profile-card{display:flex;align-items:center;gap:8px;padding:10px 14px}
+.profile-label{font-weight:800;font-size:13px}
+.profile-select{flex:1;padding:8px;border:1px solid #cfe3f5;border-radius:10px;font-size:15px;background:#fff}
