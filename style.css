@@ -357,3 +357,11 @@ input[type=range]{height:36px}
 #game-log{margin-top:8px}
 .segmented .seg{font-size:14px;padding:0 2px}
 #gloss-search{width:100%;min-height:50px;font-size:16px;padding:10px 14px;border-radius:12px;border:2px solid #39434a;background:#10141a;color:var(--text)}
+
+/* ===== 用語まわりの詰まり解消 ===== */
+.segmented{height:48px}
+.segmented .seg{font-size:13px;letter-spacing:0;white-space:nowrap}
+#gloss-cats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#gloss-cats::-webkit-scrollbar{display:none}
+#gloss-cats .chip-btn{flex:0 0 auto;min-height:40px;padding:8px 14px;font-size:14px}
+#gloss-list .card{padding:14px 16px!important;margin-bottom:10px!important}
