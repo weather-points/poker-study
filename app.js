@@ -987,6 +987,6 @@ function renderRecords() {
 renderHome();
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(() => { /* オフライン対応なしでも動作 */ });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => { /* オフライン対応なしでも動作 */ });
   });
 }
