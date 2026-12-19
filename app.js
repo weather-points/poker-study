@@ -663,7 +663,7 @@ function positionOf(seat) {
 function logLine(s) {
   G.log.unshift(s);
   G.log = G.log.slice(0, 30);
-  $('#game-log').innerHTML = G.log.map(l => `<div>${esc(l)}</div>`).join('');
+  $('#game-log').innerHTML = G.log.map(l => `<div>${esc(l).replace(/([♥♦])/g, '<span class="suit-red">$1</span>')}</div>`).join('');
 }
 
 function startHand() {

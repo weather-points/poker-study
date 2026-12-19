@@ -841,3 +841,7 @@ body{height:auto;max-height:none}
 #hero-area{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 .seat.s0 .sname,.seat.s0 .sstack{display:none}
 #game-log{bottom:196px}
+
+/* スートの色：ハート・ダイヤは赤 */
+.pcard.red{color:#d32f2f}
+.suit-red{color:#ff5252}
