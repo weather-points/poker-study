@@ -856,3 +856,17 @@ body{height:auto;max-height:none}
 
 /* ボード・相手手札でもハート・ダイヤは赤（詳細度対策） */
 #board .pcard.red,.seat .pcard.red,#hero-cards .pcard.red{color:#d32f2f}
+
+/* 全画面点検の修正（v70）：バッジ・パネル・ログの重なり解消 */
+.seat .sbet{position:absolute;z-index:5;white-space:nowrap;font-size:12px}
+.seat.s1 .sbet,.seat.s2 .sbet{right:auto;left:calc(100% + 2px);top:30%}
+.seat.s4 .sbet,.seat.s5 .sbet{left:auto;right:calc(100% + 2px);top:30%}
+.seat.s3 .sbet{bottom:auto;top:calc(100% + 2px);left:50%;transform:translateX(-50%)}
+.seat.s0 .sbet{top:auto;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%)}
+#game-table:has(#learn-panel:not([hidden])) .seat.s3{top:19%!important}
+#hero-area{left:76px}
+.seat.s0 .avatar{opacity:.0}
+#game-log div{display:none}
+#game-log div:first-child{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fan-fold,.fan-call{text-align:center}
+h1,h2,.sec{word-break:keep-all;overflow-wrap:anywhere}
