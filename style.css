@@ -836,3 +836,8 @@ body{height:-webkit-fill-available;max-height:none;padding-bottom:0}
 /* ホーム画面起動時：実画面高さに合わせ、下帯を消す */
 body{height:auto;max-height:none}
 #view-game{padding-top:env(safe-area-inset-top)}
+
+/* 表示崩れ修正：手札の見切れ・ログ重なり・自分の席表示の重複 */
+#hero-area{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.seat.s0 .sname,.seat.s0 .sstack{display:none}
+#game-log{bottom:196px}

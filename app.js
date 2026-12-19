@@ -1014,7 +1014,8 @@ function showHandResult(winners, desc, net) {
   if (G.mode === 'play' && !heroBust && !tourneyWin) {
     result.hidden = true;
     logLine(`${winners.includes(hero) ? 'あなたの勝ち' : winners.map(w => w.name).join('・') + 'の勝ち'}（${net >= 0 ? '+' : ''}${fmt(net)}）${desc}`);
-    G.timer = setTimeout(() => { if (!G.sessionOver) startHand(); }, 2600);
+    G.nextHandAt = Date.now() + 2600;
+    G.timer = setTimeout(() => { if (!G.sessionOver && G.handOver) startHand(); }, 2600);
     return;
   }
   result.innerHTML = `
@@ -1037,6 +1038,21 @@ function showHandResult(winners, desc, net) {
   result.scrollTop = 0;
 }
 
+// 次ハンド自動開始の見張り（タイマーが止まっても進める）
+setInterval(() => {
+  if (typeof G !== 'undefined' && G && G.mode === 'play' && G.handOver && !G.sessionOver &&
+      G.nextHandAt && Date.now() >= G.nextHandAt) {
+    G.nextHandAt = 0;
+    startHand();
+  }
+}, 600);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && typeof G !== 'undefined' && G && G.mode === 'play' && G.handOver &&
+      !G.sessionOver && G.nextHandAt && Date.now() >= G.nextHandAt) {
+    G.nextHandAt = 0;
+    startHand();
+  }
+});
 function endSession(title) {
   clearTimeout(G.timer);
   G.sessionOver = true;
