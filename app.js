@@ -1385,7 +1385,7 @@ function renderGame() {
     G._boardCards[i] = sig;
     let html = cardHtml(G.board[i]);
     if (G.board[i] && i >= dealtFrom && G.justDealt) {
-      html = html.replace('class="pcard', `class="pcard deal-in" style="animation-delay:${(i - dealtFrom) * 380}ms" data-x="`);
+      html = html.replace('class="pcard', 'class="pcard deal-in').replace('><span>', ` style="animation-delay:${(i - dealtFrom) * 380}ms"><span>`);
     }
     const tmp = document.createElement('div');
     tmp.innerHTML = html;
