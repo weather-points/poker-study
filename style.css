@@ -848,3 +848,8 @@ body{height:auto;max-height:none}
 
 /* アクションボタンを画面下端から上げる */
 #action-panel{bottom:calc(18px + env(safe-area-inset-bottom))}
+
+/* 全画面共通：下端の見切れ防止 */
+#tabbar{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#view-home{padding-bottom:24px}
+.grade-badge{margin-top:6px}
