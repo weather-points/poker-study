@@ -1346,7 +1346,7 @@ function heroAct(action, raiseTo) {
 function cardHtml(c, small) {
   if (!c) return `<div class="pcard ${small ? 'small' : ''} empty"></div>`;
   const red = c.s === 1 || c.s === 2;
-  return `<div class="pcard ${small ? 'small' : ''} ${red ? 'red' : ''}"><span>${C.RANKS[c.r - 2]}</span><span class="suit">${C.SUITS[c.s]}</span></div>`;
+  return `<div class="pcard ${small ? 'small' : ''} ${red ? 'red' : ''}"${red ? ' style="color:#d32f2f"' : ''}><span>${C.RANKS[c.r - 2]}</span><span class="suit">${C.SUITS[c.s]}</span></div>`;
 }
 const SEAT_POS = [[14, 84], [11, 57], [15, 31], [50, 11], [85, 31], [89, 57]];
 function renderGame() {
