@@ -89,7 +89,7 @@ function showTab(tab) {
   if (tab === 'study') renderStudy();
   if (tab === 'records') renderRecords();
   if (isGame) enterGameMode(tab);
-  document.querySelectorAll('.view').forEach(v => { v.scrollTop = 0; });
+  document.querySelectorAll('.view,#study-body,#records-body,#game-setup,#view-home').forEach(v => { v.scrollTop = 0; });
   window.scrollTo(0, 0);
 }
 $$('#tabbar .tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -316,7 +316,7 @@ const LESSONS = [
 let studyTab = 'lessons';
 $$('#study-tabs .seg').forEach(b => b.addEventListener('click', () => {
   studyTab = b.dataset.study;
-  const _sv = document.querySelector('#view-study'); if (_sv) _sv.scrollTop = 0;
+  const _sv = document.querySelector('#study-body'); if (_sv) _sv.scrollTop = 0;
   $$('#study-tabs .seg').forEach(x => x.classList.toggle('active', x === b));
   renderStudy();
 }));
