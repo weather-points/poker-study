@@ -845,3 +845,6 @@ body{height:auto;max-height:none}
 /* スートの色：ハート・ダイヤは赤 */
 .pcard.red{color:#d32f2f}
 .suit-red{color:#ff5252}
+
+/* アクションボタンを画面下端から上げる */
+#action-panel{bottom:calc(18px + env(safe-area-inset-bottom))}
