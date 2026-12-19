@@ -5,7 +5,7 @@
     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   if (!standalone) return;
   const apply = () => {
-    document.body.style.height = window.innerHeight + 'px';
+    document.body.style.height = Math.max(window.innerHeight, window.screen.height) + 'px';
   };
   apply();
   window.addEventListener('resize', apply);
