@@ -853,3 +853,6 @@ body{height:auto;max-height:none}
 #tabbar{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 #view-home{padding-bottom:24px}
 .grade-badge{margin-top:6px}
+
+/* ボード・相手手札でもハート・ダイヤは赤（詳細度対策） */
+#board .pcard.red,.seat .pcard.red,#hero-cards .pcard.red{color:#d32f2f}
