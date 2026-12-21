@@ -1495,6 +1495,7 @@ function renderRecords() {
 renderHome();
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!sessionStorage.getItem('swReloaded')) { sessionStorage.setItem('swReloaded','1'); location.reload(); } });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => { /* オフライン対応なしでも動作 */ });
   });
 }
