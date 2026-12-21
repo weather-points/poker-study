@@ -112,9 +112,7 @@ function startRanked() {
   const st = rankState();
   gameMode = 'play';
   showTab('play');
-  startSession('tourney', false);
-  G.ranked = true;
-  G.rankTier = rankTier(st.points);
+  startSession('tourney', false, { ranked: true, rankTier: rankTier(st.points) });
   logLine(`ランク戦開始（${RANKS[G.rankTier].name}帯）`);
 }
 function renderHome() {
@@ -629,8 +627,9 @@ function resetGameState() {
   $('#learn-panel').innerHTML = '';
   $('#game-log').innerHTML = '';
   $('#pot-label').textContent = '';
+  const ci = $('#cutin'); if (ci) { ci.hidden = true; ci.onclick = null; }
 }
-function startSession(format, learnOn) {
+function startSession(format, learnOn, opts) {
   resetGameState();
   G = {
     mode: gameMode, format, learnOn, sessionOver: false,
@@ -640,7 +639,7 @@ function startSession(format, learnOn) {
     handNum: 0, board: [], pot: 0, street: 'preflop',
     decisions: [], sessionDecisions: [], log: [],
     stats: { hands: 0, vpip: 0, pfr: 0, calls: 0, folds: 0, bets: 0, raises: 0, checks: 0, facingBet: 0, startStack: 10000 },
-    timer: null
+    timer: null, ranked: !!(opts && opts.ranked), rankTier: opts ? opts.rankTier : undefined, cutin: true
   };
   $('#game-setup').hidden = true;
   $('#game-result').hidden = true;
@@ -648,7 +647,26 @@ function startSession(format, learnOn) {
   $('#action-panel').innerHTML = '';
   $('#learn-panel').hidden = true;
   $('#game-log').innerHTML = '';
-  startHand();
+  showCutin();
+}
+function showCutin() {
+  const label = G.ranked ? 'ランク戦' : (G.mode === 'training' ? '練習' : 'プレイ') + '・' + (G.format === 'tourney' ? 'トナメ' : 'キャッシュ');
+  const sub = G.ranked ? RANKS[G.rankTier].name + '帯' : (G.format === 'tourney' ? 'ブラインド上昇あり' : '50/100');
+  let el = $('#cutin');
+  if (!el) { el = document.createElement('div'); el.id = 'cutin'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="cutin-inner"><div class="cutin-mode">${esc(label)}</div><div class="cutin-sub">${esc(sub)}</div><div class="cutin-start">GAME START</div></div>`;
+  el.hidden = false;
+  const session = G;
+  const begin = () => {
+    if (G !== session || !G.cutin) return;
+    G.cutin = false;
+    el.hidden = true;
+    el.onclick = null;
+    if (G.ranked) logLine(`ランク戦開始（${RANKS[G.rankTier].name}帯）`);
+    startHand();
+  };
+  el.onclick = begin;
+  G.timer = setTimeout(begin, 1200);
 }
 function blinds() {
   if (G.format === 'cash') return [50, 100];
@@ -932,7 +950,7 @@ function animateCollectToPot(seats) {
   bettors.forEach(({ seat }, bi) => {
     const seatEl = table.querySelector('.seat.s' + seat);
     if (!seatEl) return;
-    const sRect = seatEl.getBoundingClientRect();
+    const sRect = (seat === 0 ? $('#hero-area') : seatEl).getBoundingClientRect();
     const fromX = sRect.left + sRect.width / 2 - tRect.left;
     const fromY = sRect.top + sRect.height / 2 - tRect.top;
     for (let i = 0; i < 6; i++) {
@@ -964,7 +982,7 @@ function animateChipsToWinners(winners, winsMap, potTotal) {
     const seatEl = table.querySelector('.seat.s' + G.players.indexOf(w));
     if (!seatEl) return;
     seatEl.classList.add('winner-glow');
-    const sRect = seatEl.getBoundingClientRect();
+    const sRect = (w.isHero ? $('#hero-area') : seatEl).getBoundingClientRect();
     const toX = sRect.left + sRect.width / 2 - tRect.left;
     const toY = sRect.top + 24 - tRect.top;
     const amount = winsMap ? (winsMap.get(w) || 0) : potTotal;
@@ -1056,7 +1074,7 @@ function showHandResult(winners, desc, net) {
 
 // 次ハンド自動開始の見張り（タイマーが止まっても進める）
 function watchdogTick() {
-  if (typeof G === 'undefined' || !G || G.sessionOver) return;
+  if (typeof G === 'undefined' || !G || G.sessionOver || G.cutin) return;
   if (G.mode === 'play' && G.handOver && G.nextHandAt && Date.now() >= G.nextHandAt) {
     G.nextHandAt = 0; startHand(); return;
   }

@@ -571,3 +571,12 @@ body{width:100%;max-width:100%;overflow-x:hidden;background-color:var(--bg)}
   border-top:1px solid var(--line-soft);
 }
 .modal-foot .btn{width:100%}
+
+/* v88 game start cut-in */
+#cutin{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 42%,rgba(22,35,61,.94),rgba(7,13,26,.97));cursor:pointer}
+#cutin[hidden]{display:none}
+.cutin-inner{text-align:center;padding:28px 36px;border:1px solid rgba(227,179,65,.45);border-radius:20px;background:linear-gradient(165deg,rgba(30,42,68,.9),rgba(13,20,38,.94));box-shadow:0 24px 60px rgba(0,0,0,.6);animation:cutin-in .35s ease-out;max-width:88vw;box-sizing:border-box}
+.cutin-mode{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:28px;font-weight:800;color:#f3d98b;letter-spacing:.04em;white-space:nowrap}
+.cutin-sub{margin-top:6px;font-size:15px;font-weight:700;color:#b8c2d4}
+.cutin-start{margin-top:16px;font-size:20px;font-weight:900;letter-spacing:.35em;color:#fff}
+@keyframes cutin-in{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
