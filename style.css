@@ -961,3 +961,13 @@ html,body{height:100dvh!important;max-height:none!important}
 #learn-panel .learn-item .lv{font-size:17px}
 #learn-panel .learn-item .ll{font-size:11px}
 .seat .sbet{font-size:11px;padding:1px 7px}
+
+/* v81 board/menu stacking */
+#board{position:relative;z-index:5}
+.seat{z-index:3}
+.seat .scards{position:relative;z-index:1}
+#game-info{position:relative;z-index:80}
+.game-menu-wrap{position:relative;z-index:90}
+#game-menu-btn{position:relative;z-index:91;width:44px;height:44px;pointer-events:auto}
+.game-menu{z-index:95}
+#learn-panel{position:relative;z-index:4}
