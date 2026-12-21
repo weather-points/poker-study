@@ -952,3 +952,12 @@ input,select{border-radius:12px!important}
 /* v79 bottom band */
 html,body{height:100dvh!important;max-height:none!important}
 #tabbar{bottom:0!important;margin:0!important}
+
+/* v80 header/learn/seat */
+#view-game{padding-top:calc(env(safe-area-inset-top) + 6px)}
+#game-info{font-size:13px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+#game-info>*{white-space:nowrap}
+#learn-panel .learn-item{padding:6px 4px}
+#learn-panel .learn-item .lv{font-size:17px}
+#learn-panel .learn-item .ll{font-size:11px}
+.seat .sbet{font-size:11px;padding:1px 7px}
