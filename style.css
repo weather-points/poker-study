@@ -948,3 +948,7 @@ input,select{border-radius:12px!important}
 .seat .sstack{font-size:12px}
 #action-panel{transform:scale(.86);transform-origin:bottom right}
 #street-label{display:none}
+
+/* v79 bottom band */
+html,body{height:100dvh!important;max-height:none!important}
+#tabbar{bottom:0!important;margin:0!important}
