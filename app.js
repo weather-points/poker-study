@@ -751,7 +751,8 @@ function advance() {
   renderGame();
   const p = G.players[G.toAct];
   if (p.isHero) { renderHeroActions(); return; }
-  G.timer = setTimeout(() => botAct(G.toAct), 750);
+  G._botDueAt = Date.now() + 750;
+  G.timer = setTimeout(() => { G._botDueAt = 0; botAct(G.toAct); }, 750);
 }
 
 function applyAction(seat, action, raiseTo) {
@@ -1042,19 +1043,21 @@ function showHandResult(winners, desc, net) {
 }
 
 // 次ハンド自動開始の見張り（タイマーが止まっても進める）
-setInterval(() => {
-  if (typeof G !== 'undefined' && G && G.mode === 'play' && G.handOver && !G.sessionOver &&
-      G.nextHandAt && Date.now() >= G.nextHandAt) {
-    G.nextHandAt = 0;
-    startHand();
+function watchdogTick() {
+  if (typeof G === 'undefined' || !G || G.sessionOver) return;
+  if (G.mode === 'play' && G.handOver && G.nextHandAt && Date.now() >= G.nextHandAt) {
+    G.nextHandAt = 0; startHand(); return;
   }
-}, 600);
+  if (!G.handOver && G._botDueAt && Date.now() >= G._botDueAt + 1500) {
+    G._botDueAt = 0;
+    const p = G.players[G.toAct];
+    if (p && !p.isHero && needsAction(p)) botAct(G.toAct);
+    else advance();
+  }
+}
+setInterval(watchdogTick, 600);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && typeof G !== 'undefined' && G && G.mode === 'play' && G.handOver &&
-      !G.sessionOver && G.nextHandAt && Date.now() >= G.nextHandAt) {
-    G.nextHandAt = 0;
-    startHand();
-  }
+  if (!document.hidden) watchdogTick();
 });
 function endSession(title) {
   clearTimeout(G.timer);
