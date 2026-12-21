@@ -887,3 +887,10 @@ h1,h2,.sec{letter-spacing:.02em}
 input,select{min-height:44px;font-size:16px}
 .chip-btn,.preset-btn{min-height:44px;min-width:44px}
 a{color:var(--gold2)}
+
+/* デザイン点検の修正 v74：コントラストと折り返し */
+.range-cell{background:#232b3a;color:#c3cbdb;font-size:10.5px}
+.seat.folded{opacity:.62}
+#reset-data{background:rgba(176,58,58,.16)!important;color:#ffb3b3!important}
+.fan-raise{white-space:nowrap;font-size:11px;line-height:1.15}
+.fan-mult{min-width:44px;min-height:44px}
