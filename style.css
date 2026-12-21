@@ -979,3 +979,10 @@ html,body{height:100dvh!important;max-height:none!important}
 #learn-panel .learn-item .lv{font-size:15px}
 #learn-panel .learn-item .ll{font-size:10px}
 #learn-panel .learn-notes{font-size:12px;margin-top:4px}
+
+/* v84 game layout: learn panel above table, no bottom band */
+#view-game{padding-bottom:0!important}
+#game-table{height:calc(100dvh - 8px)}
+#table-wrap{inset:64px 0 0 0}
+#game-table:has(#learn-panel:not([hidden])) #table-wrap{inset:186px 0 0 0}
+#learn-panel{position:absolute;top:66px;left:4px;right:4px;margin:0}
