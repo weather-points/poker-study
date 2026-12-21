@@ -1,17 +1,5 @@
 
-// ホーム画面起動時、iOSが画面高さを短く返すことがあるため実画面高さに合わせる
-(function fitStandaloneHeight() {
-  const standalone = window.navigator.standalone === true ||
-    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-  if (!standalone) return;
-  const apply = () => {
-    const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
-    document.body.style.height = h + 'px';
-  };
-  apply();
-  window.addEventListener('resize', apply);
-  window.addEventListener('orientationchange', apply);
-})();
+// 高さはCSSの100dvh+safe-areaで完結させる (JS補正は空き帯の原因になるため廃止)
 'use strict';
 const C = window.PokerCore;
 const $ = sel => document.querySelector(sel);
@@ -642,6 +630,9 @@ function startSession(format, learnOn) {
   $('#game-setup').hidden = true;
   $('#game-result').hidden = true;
   $('#game-table').hidden = false;
+  $('#action-panel').innerHTML = '';
+  $('#learn-panel').hidden = true;
+  $('#game-log').innerHTML = '';
   startHand();
 }
 function blinds() {

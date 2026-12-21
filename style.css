@@ -1,988 +1,509 @@
+/* ============================================================
+   ポカ道場 v85 — CSS全面再構築
+   原則:
+   - body は flex column / height:100dvh。ホーム画面起動
+     (standalone=ブラウザUIなしで画面いっぱい) でもブラウザ
+     表示 (UI分だけ短い) でも、dvh が実表示高さに追従する
+     ため下に空き帯が出ない。高さのJS補正は使わない。
+   - safe-area-inset でノッチ/ホームバーを避ける。
+   - 対戦画面はグリッド縦積み:
+       ヘッダー / 学習表示(帯) / 卓(1fr) / ログ1行 / 下部
+     学習表示は卓の外 (上の行) なので席に重ならない。
+     下部行にヒーロー情報(左) とアクション扇型(右) を
+     同じ行へ置き、互いに重ならない。
+   - 絶対配置は卓の中 (席・ボード) だけに限定する。
+   ============================================================ */
 :root{
-  --green:#0b3d2e; --green2:#0e523c; --felt:#116149;
-  --bg:#14181a; --surface:#1e2427; --surface2:#272f33;
-  --text:#f5f2e9; --sub:#c9c4b4; --gold:#e3b341; --gold2:#f2cd72;
-  --red:#e05252; --blue:#4a90d9; --ok:#3fbf72; --warn:#e8a13a;
-  --radius:16px;
-  --tabbar-h:64px;
+  --bg:#070d1a;
+  --surface:#101a2e;
+  --surface2:#182540;
+  --card-grad:linear-gradient(165deg,rgba(32,46,74,.95),rgba(13,20,38,.97));
+  --line:rgba(227,179,65,.28);
+  --line-soft:rgba(255,255,255,.08);
+  --text:#f2f4f8;
+  --sub:#b8c2d4;
+  --gold:#e3b341;
+  --gold2:#f3d98b;
+  --gold-deep:#b98a1f;
+  --orange:#e8892b;
+  --green:#1d9e57;
+  --red:#d32f2f;
+  --ok:#3fbf72;
+  --radius:18px;
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;padding:0}
 body{
-  background:var(--bg); color:var(--text);
-  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
-  font-size:16px; line-height:1.55;
-  padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;
+  height:100vh;height:100dvh;
+  overflow:hidden;
+  background:radial-gradient(120% 60% at 50% 0%,#14233f 0%,var(--bg) 58%);
+  color:var(--text);
+  font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+  font-size:16px;line-height:1.55;
 }
-button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
-#appbar{
-  position:sticky;top:0;z-index:20;
-  background:linear-gradient(180deg,var(--green2),var(--green));
-  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
-  border-bottom:2px solid var(--gold);
-}
-#appbar-title{font-size:22px;font-weight:800;letter-spacing:.02em}
-#appbar-sub{font-size:13px;color:var(--gold2)}
-#main{max-width:560px;margin:0 auto;padding:14px 14px 24px}
-.view{display:block}
-[hidden]{display:none!important}
-.card{background:var(--surface);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-.hero{background:linear-gradient(150deg,var(--green2),var(--green));border:1px solid rgba(227,179,65,.45)}
-.hero-title{font-size:21px;font-weight:800;color:var(--gold2)}
-.hero-text{margin:8px 0 12px;color:var(--text)}
-.stat-row{display:flex;gap:10px;flex-wrap:wrap}
-.stat{background:rgba(0,0,0,.28);border-radius:12px;padding:8px 12px;min-width:96px}
-.stat .num{font-size:22px;font-weight:800;color:#fff}
-.stat .lbl{font-size:12px;color:var(--sub)}
-.mode-card{
-  display:flex;align-items:center;gap:14px;width:100%;text-align:left;
-  background:var(--surface);border-radius:var(--radius);padding:18px 16px;margin-bottom:12px;
-  min-height:76px;box-shadow:0 2px 10px rgba(0,0,0,.35);
-}
-.mode-card:active{background:var(--surface2)}
-.mode-icon{font-size:34px}
-.mode-body{flex:1;display:flex;flex-direction:column}
-.mode-name{font-size:19px;font-weight:800}
-.mode-desc{font-size:14px;color:var(--sub)}
-.mode-arrow{font-size:28px;color:var(--gold)}
-.note{font-size:13px;color:var(--sub);padding:0 4px}
+button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0}
+img{max-width:100%}
+.suit-red{color:#ff6b6b}
+.gold{color:var(--gold2)}
+.center{text-align:center}
+.note{font-size:13px;color:var(--sub);line-height:1.65}
+.sub{color:var(--sub);font-size:13px}
+.sec{font-size:19px;font-weight:800;letter-spacing:.03em;margin:0 0 12px}
+h3.sec{font-size:16px;margin:16px 0 8px}
 
-/* タブバー */
+/* ---------- アプリバー / タブバー ---------- */
+#appbar{flex:none;padding:calc(var(--sat) + 14px) 18px 10px}
+#appbar-title{
+  font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
+  font-size:30px;font-weight:800;letter-spacing:.08em;color:var(--gold2);
+  text-shadow:0 2px 14px rgba(227,179,65,.25);
+}
+#appbar-sub{font-size:12px;letter-spacing:.14em;color:var(--gold);margin-top:2px}
+#main{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:560px;margin:0 auto}
+.view{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 14px 22px;scrollbar-width:thin;scrollbar-color:rgba(227,179,65,.35) transparent}
+.view::-webkit-scrollbar,#study-body::-webkit-scrollbar,#records-body::-webkit-scrollbar{width:4px}
+.view::-webkit-scrollbar-thumb,#study-body::-webkit-scrollbar-thumb,#records-body::-webkit-scrollbar-thumb{background:rgba(227,179,65,.35);border-radius:4px}
 #tabbar{
-  position:fixed;left:0;right:0;bottom:0;z-index:30;
-  height:calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-  padding-bottom:env(safe-area-inset-bottom);
-  background:rgba(20,24,26,.97);border-top:1px solid #333c40;
-  display:flex;
+  flex:none;display:flex;
+  background:rgba(7,11,22,.94);backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);
+  padding-bottom:var(--sab);
 }
 #tabbar .tab{
-  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  font-size:11px;color:var(--sub);min-height:44px;padding:6px 0;
+  flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-size:11px;font-weight:700;color:var(--sub);
 }
-#tabbar .tab-icon{font-size:22px;line-height:1}
-#tabbar .tab.active{color:var(--gold2);font-weight:700}
+#tabbar .tab-icon{display:flex}
+#tabbar .tab-icon svg{width:23px;height:23px}
+#tabbar .tab.active{color:var(--gold2)}
+/* 対戦中はアプリバーとタブバーを消して卓に高さを回す */
+body:has(#view-game:not([hidden]) #game-table:not([hidden])) #appbar,
+body:has(#view-game:not([hidden]) #game-table:not([hidden])) #tabbar{display:none}
 
-/* セグメント */
-.segmented{display:flex;background:var(--surface);border-radius:12px;padding:4px;margin-bottom:14px}
-.segmented .seg{flex:1;min-height:44px;border-radius:9px;font-size:15px;font-weight:700;color:var(--sub)}
-.segmented .seg.active{background:var(--green2);color:#fff}
-
-/* ボタン */
+/* ---------- 共通部品 ---------- */
+.card{
+  background:var(--card-grad);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;margin-bottom:14px;
+  box-shadow:0 14px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);
+}
 .btn{
-  display:inline-flex;align-items:center;justify-content:center;
-  min-height:52px;padding:12px 20px;border-radius:14px;
-  font-size:17px;font-weight:800;background:var(--surface2);color:var(--text);width:100%;
+  display:block;width:100%;min-height:50px;padding:12px 16px;margin-top:10px;
+  border-radius:14px;font-size:16px;font-weight:800;
+  background:var(--surface2);border:1px solid var(--line-soft);color:var(--text);
+  box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12);
 }
-.btn:active{filter:brightness(1.2)}
-.btn-primary{background:linear-gradient(180deg,#d9a832,#b98a1f);color:#221a04}
-.btn-green{background:linear-gradient(180deg,var(--felt),var(--green2));color:#fff}
-.btn-row{display:flex;gap:10px}
-.btn-row .btn{flex:1}
-.chip-btn{min-height:44px;padding:8px 14px;border-radius:999px;background:var(--surface2);font-size:15px;font-weight:700}
-.chip-btn.active{background:var(--gold);color:#221a04}
-
-/* レッスン・ドリル */
-.list-item{
-  display:flex;align-items:center;gap:12px;width:100%;text-align:left;
-  background:var(--surface);border-radius:var(--radius);padding:16px;margin-bottom:10px;min-height:64px;
+.btn:active{filter:brightness(1.18)}
+.btn-primary{background:linear-gradient(180deg,#f0c24e,#c2911f);color:#221a04;border-color:rgba(227,179,65,.6)}
+.btn-row{display:flex;gap:8px}
+.btn-row .btn{flex:1;margin-top:0}
+.chip-btn{
+  min-height:44px;padding:8px 14px;border-radius:999px;
+  background:var(--surface2);border:1px solid var(--line-soft);
+  font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;
 }
-.list-item .grow{flex:1}
-.list-item .t{font-size:17px;font-weight:800}
-.list-item .d{font-size:14px;color:var(--sub)}
+.chip-btn.active{background:linear-gradient(180deg,#f0c24e,#c2911f);color:#221a04;border-color:transparent}
+.pos-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#gloss-cats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+#gloss-cats::-webkit-scrollbar{display:none}
 .badge{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--surface2);color:var(--sub);white-space:nowrap}
 .badge.done{background:var(--ok);color:#06280f}
-.lesson-body h3{font-size:19px;margin:18px 0 6px;color:var(--gold2)}
-.lesson-body p{margin:6px 0}
-.lesson-body .formula{background:rgba(0,0,0,.3);border-left:4px solid var(--gold);border-radius:8px;padding:10px 12px;font-weight:700;margin:10px 0}
-.lesson-body table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
-.lesson-body th,.lesson-body td{border:1px solid #39434a;padding:8px;text-align:left}
-.lesson-body th{background:var(--green)}
-.q-progress{font-size:14px;color:var(--sub);margin-bottom:8px}
-.q-text{font-size:19px;font-weight:700;line-height:1.6;margin-bottom:16px}
-.choice{
-  display:block;width:100%;text-align:left;min-height:56px;padding:14px 16px;margin-bottom:10px;
-  background:var(--surface2);border-radius:14px;font-size:17px;font-weight:700;border:2px solid transparent;
-}
-.choice.correct{border-color:var(--ok);background:rgba(63,191,114,.16)}
-.choice.wrong{border-color:var(--red);background:rgba(224,82,82,.16)}
-.choice:disabled{opacity:.92}
-.explain{background:rgba(0,0,0,.3);border-radius:12px;padding:14px;margin:6px 0 14px}
-.big-score{font-size:44px;font-weight:900;color:var(--gold2);text-align:center}
-.center{text-align:center}
-
-/* レンジ表 */
-.range-grid{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;margin:12px 0}
-.range-cell{
-  aspect-ratio:1;display:flex;align-items:center;justify-content:center;
-  font-size:10px;font-weight:700;border-radius:4px;background:#2a3136;color:#8f968f;
-}
-.range-cell.in{background:var(--felt);color:#fff}
-.range-cell.pair.in{background:#b98a1f;color:#fff}
-.range-cell.hero-cell{outline:3px solid var(--gold2);outline-offset:-1px;color:#fff}
-.pos-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
-
-/* 計算機 */
 .field{margin-bottom:14px}
-.field label{display:block;font-size:15px;font-weight:700;margin-bottom:6px;color:var(--sub)}
+.field label{display:block;font-size:14px;font-weight:700;margin-bottom:6px;color:var(--sub)}
 .field input{
-  width:100%;min-height:54px;font-size:20px;font-weight:700;padding:10px 14px;
-  border-radius:12px;border:2px solid #39434a;background:#10141a;color:var(--text);
+  width:100%;min-height:50px;padding:10px 14px;border-radius:12px;
+  background:rgba(5,9,18,.7);border:1px solid var(--line-soft);color:var(--text);
+  font-size:16px;font-weight:700;font-family:inherit;
 }
-.calc-result{font-size:20px;font-weight:800}
-.calc-result .big{font-size:36px;color:var(--gold2)}
-
-/* 対戦 */
-#game-info{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:15px;font-weight:700}
-#game-info .gold{color:var(--gold2)}
-#table-wrap{margin:0 -4px}
-#table{
-  position:relative;height:430px;border-radius:50%/42%;
-  background:radial-gradient(ellipse at center,var(--felt) 0%,var(--green2) 62%,var(--green) 100%);
-  border:10px solid #3a2a18;box-shadow:inset 0 0 40px rgba(0,0,0,.5),0 4px 16px rgba(0,0,0,.5);
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.switch{position:relative;flex:none;width:56px;height:32px}
+.switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:1}
+.switch .track{position:absolute;inset:0;border-radius:999px;background:#2a3852;transition:background .2s}
+.switch .track::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch input:checked + .track{background:var(--green)}
+.switch input:checked + .track::after{transform:translateX(24px)}
+.list-item{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+  background:var(--card-grad);border:1px solid var(--line-soft);border-radius:16px;
+  padding:15px 16px;margin-bottom:10px;min-height:64px;
 }
-#board-area{position:absolute;left:0;right:0;top:38%;transform:translateY(-50%);text-align:center}
-#pot-label{font-size:19px;font-weight:900;color:var(--gold2);text-shadow:0 1px 3px #000;min-height:26px}
-#board{display:flex;gap:6px;justify-content:center;margin:6px 0;min-height:64px}
-#street-label{font-size:14px;font-weight:700;color:#e8e2cf;text-shadow:0 1px 3px #000;min-height:20px}
-.seat{position:absolute;width:104px;transform:translate(-50%,-50%);text-align:center}
-.seat .avatar{
-  width:46px;height:46px;margin:0 auto;border-radius:50%;
-  background:var(--surface2);border:2px solid #4a555c;
-  display:flex;align-items:center;justify-content:center;font-size:24px;
+.list-item:active{filter:brightness(1.15)}
+.list-item .grow{flex:1;min-width:0}
+.list-item .t{font-size:16px;font-weight:800;line-height:1.45}
+.list-item .d{font-size:13px;color:var(--sub);line-height:1.5}
+.mode-arrow{font-size:26px;color:var(--gold);flex:none}
+.record-row{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:11px 2px;border-bottom:1px solid var(--line-soft);font-size:15px;
 }
-.seat.acting .avatar{border-color:var(--gold);box-shadow:0 0 0 3px rgba(227,179,65,.55)}
-.seat.folded{opacity:.42}
-.seat .sname{font-size:13px;font-weight:800;text-shadow:0 1px 3px #000;margin-top:2px}
-.seat .sstack{font-size:14px;font-weight:800;color:var(--gold2);text-shadow:0 1px 3px #000}
-.seat .sbet{font-size:13px;font-weight:800;color:#fff;background:rgba(0,0,0,.45);border-radius:999px;padding:1px 8px;display:inline-block;margin-top:2px}
-.seat .spos{font-size:11px;font-weight:800;background:#fff;color:#111;border-radius:999px;padding:0 6px;margin-left:4px}
-.seat .scards{display:flex;gap:3px;justify-content:center;margin-top:3px;min-height:34px}
-.pcard{
-  width:44px;height:62px;background:#fdfcf7;color:#16181a;border-radius:7px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  font-weight:900;font-size:19px;line-height:1.05;box-shadow:0 2px 6px rgba(0,0,0,.45);
-}
-.pcard .suit{font-size:17px}
-.pcard.red{color:#c62f3b}
-.pcard.small{width:25px;height:35px;font-size:12px;border-radius:4px}
-.pcard.small .suit{font-size:11px}
-.pcard.back{background:repeating-linear-gradient(45deg,#7a1f2b,#7a1f2b 5px,#5d1620 5px,#5d1620 10px);border:2px solid #fdfcf7}
-.pcard.empty{background:rgba(255,255,255,.14);box-shadow:none;border:2px dashed rgba(255,255,255,.35)}
-#hero-area{
-  display:flex;align-items:center;gap:14px;background:var(--surface);
-  border-radius:var(--radius);padding:12px 16px;margin-top:12px;
-}
-#hero-cards{display:flex;gap:8px}
-#hero-cards .pcard{width:58px;height:82px;font-size:25px}
-#hero-cards .pcard .suit{font-size:22px}
-#hero-meta{flex:1}
-#hero-meta .hm-name{font-size:16px;font-weight:800}
-#hero-meta .hm-stack{font-size:24px;font-weight:900;color:var(--gold2)}
-#hero-meta .hm-hand{font-size:15px;color:var(--sub);font-weight:700}
-#learn-panel{
-  background:linear-gradient(150deg,#243028,#1c2420);border:1px solid rgba(227,179,65,.5);
-  border-radius:var(--radius);padding:14px 16px;margin-top:12px;
-}
-#learn-panel .lp-title{font-size:14px;font-weight:800;color:var(--gold2);margin-bottom:8px}
-.learn-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.learn-item .lv{font-size:28px;font-weight:900}
-.learn-item .ll{font-size:13px;color:var(--sub);font-weight:700}
-.learn-notes{font-size:14px;color:var(--text);margin-top:8px}
-#action-panel{margin-top:12px}
-.action-row{display:flex;gap:10px}
-.act-btn{flex:1;min-height:60px;border-radius:14px;font-size:18px;font-weight:900;color:#fff}
-.act-fold{background:linear-gradient(180deg,#8a3a3a,#6e2b2b)}
-.act-check,.act-call{background:linear-gradient(180deg,#3f7fbf,#2f639a)}
-.act-raise{background:linear-gradient(180deg,#d9a832,#b98a1f);color:#221a04}
-.act-allin{background:linear-gradient(180deg,#c62f3b,#9c2230)}
-.raise-box{background:var(--surface);border-radius:var(--radius);padding:14px;margin-top:10px}
-.raise-amount{font-size:30px;font-weight:900;text-align:center;color:var(--gold2)}
-input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
-.preset-row{display:flex;gap:8px;margin:6px 0 10px}
-.preset-row .chip-btn{flex:1}
-#game-log{margin-top:12px;font-size:14px;color:var(--sub);max-height:120px;overflow-y:auto}
-#game-log div{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.06)}
-.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.switch{position:relative;width:62px;height:36px;flex:none}
-.switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
-.switch .track{position:absolute;inset:0;background:#3a434a;border-radius:999px;transition:.2s}
-.switch .track::after{content:"";position:absolute;left:3px;top:3px;width:30px;height:30px;border-radius:50%;background:#fff;transition:.2s}
-.switch input:checked + .track{background:var(--ok)}
-.switch input:checked + .track::after{transform:translateX(26px)}
-
-/* 振り返り・総評 */
-.grade{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;font-size:20px;font-weight:900;flex:none}
-.grade-ok{background:rgba(63,191,114,.2);color:var(--ok);border:2px solid var(--ok)}
-.grade-mid{background:rgba(232,161,58,.18);color:var(--warn);border:2px solid var(--warn)}
-.grade-ng{background:rgba(224,82,82,.18);color:var(--red);border:2px solid var(--red)}
-.review-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-.review-item:last-child{border-bottom:none}
-.review-item .rt{font-weight:800;font-size:16px}
-.review-item .rd{font-size:14px;color:var(--sub)}
-.review-item .ro{font-size:15px;color:var(--gold2);font-weight:700}
-.result-hero{text-align:center;padding:8px 0 4px}
-.result-hero .rh-num{font-size:40px;font-weight:900;color:var(--gold2)}
-h2.sec{font-size:20px;margin:4px 0 12px}
-h3.sec{font-size:17px;margin:16px 0 8px;color:var(--gold2)}
-ul.tight{margin:6px 0;padding-left:22px}
-ul.tight li{margin:4px 0}
-.record-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}
 .record-row:last-child{border-bottom:none}
-.record-row .sub{color:var(--sub);font-size:13px}
+.record-row>span:first-child{flex:1;min-width:0}
+.review-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line-soft)}
+.review-item:last-child{border-bottom:none}
+.review-item .rt{font-weight:800;font-size:14px}
+.review-item .ro{font-size:13px;color:var(--gold2)}
+.review-item .rd{font-size:13px;color:var(--sub);line-height:1.55}
+.grade{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px}
+.grade.good{background:rgba(63,191,114,.2);color:#5fd68d;border:1px solid var(--ok)}
+.grade.mid{background:rgba(227,179,65,.18);color:var(--gold2);border:1px solid var(--gold)}
+.grade.bad{background:rgba(211,47,47,.18);color:#ff8585;border:1px solid var(--red)}
+ul.tight{margin:6px 0;padding-left:20px;line-height:1.7;font-size:15px}
+.result-hero{text-align:center;padding:8px 0 4px}
+.rh-num{font-size:40px;font-weight:900;color:var(--gold2);line-height:1.2}
+.big-score{font-size:44px;font-weight:900;color:var(--gold2);text-align:center;padding:10px 0}
 
-/* ===== 1画面完結レイアウト（ページ自体はスクロールしない） ===== */
-html,body{height:100%}
-body{
-  display:flex;flex-direction:column;height:100dvh;overflow:hidden;
-  padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+/* ---------- ホーム ---------- */
+.hero{position:relative;overflow:hidden}
+#hero-trophy{float:left;width:84px;height:84px;object-fit:cover;border-radius:14px;margin:2px 14px 6px 0}
+.hero-title{font-size:21px;font-weight:800;line-height:1.4}
+.hero-text{margin:8px 0 14px;color:var(--text);font-size:15px;clear:both}
+.stat-row{display:flex;gap:8px}
+.stat{flex:1;background:rgba(0,0,0,.3);border:1px solid var(--line-soft);border-radius:14px;padding:10px 12px;min-width:0}
+.stat .num{font-size:22px;font-weight:800;color:var(--gold2);line-height:1.25}
+.stat .lbl{font-size:12px;color:var(--sub);line-height:1.45}
+.grade-head{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+.grade-badge{
+  flex:none;width:84px;height:84px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:42px;font-weight:800;color:var(--gold2);
+  background:radial-gradient(circle at 35% 30%,#24365a,#0d1626 70%);
+  border:3px solid var(--gold);
+  box-shadow:0 10px 24px rgba(227,179,65,.28),inset 0 0 0 4px rgba(227,179,65,.15);
 }
-#appbar{flex:none;padding:calc(8px + env(safe-area-inset-top)) 16px 8px}
-#appbar-title{font-size:20px}
-#appbar-sub{font-size:12px}
-#main{
-  flex:1;min-height:0;width:100%;max-width:560px;margin:0 auto;
-  padding:10px 12px 8px;overflow:hidden;display:flex;flex-direction:column;
-}
-.view{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-/* ホーム */
-#view-home .hero{padding:12px 14px;margin-bottom:8px}
-#view-home .hero-title{font-size:19px}
-#view-home .hero-text{font-size:14px;margin:6px 0 10px}
-#view-home .stat{padding:6px 10px;min-width:88px}
-#view-home .stat .num{font-size:19px}
-.mode-card{flex:1;min-height:62px;padding:12px 14px;margin-bottom:8px}
-#view-home .note{font-size:11px}
-/* 勉強・記録は枠内だけスクロール */
-.segmented{flex:none;margin-bottom:8px}
-#study-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
-#records-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
-/* 対戦 */
-#game-setup{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
-#game-table{flex:1;min-height:0;display:flex;flex-direction:column}
-#game-info{flex:none;font-size:14px;margin-bottom:4px}
-#table-wrap{flex:1;min-height:0;display:flex;margin:0}
-#table{flex:1;height:auto;min-height:0;border-width:8px}
-#board{min-height:54px}
-#board .pcard{width:38px;height:54px;font-size:17px}
-#pot-label{font-size:17px;min-height:22px}
-.seat{width:92px}
-.seat .avatar{width:38px;height:38px;font-size:20px}
-.seat .sname{font-size:12px}
-.seat .sstack{font-size:13px}
-.seat .scards{min-height:30px}
-.pcard.small{width:22px;height:31px}
-#hero-area{flex:none;padding:8px 12px;margin-top:8px}
-#hero-cards .pcard{width:48px;height:68px;font-size:22px}
-#hero-meta .hm-stack{font-size:21px}
-#learn-panel{flex:none;padding:10px 12px;margin-top:8px}
-#learn-panel .lp-title{margin-bottom:4px}
-.learn-grid{grid-template-columns:repeat(4,1fr);gap:6px}
-.learn-item .lv{font-size:21px}
-.learn-item .ll{font-size:11px}
-.learn-notes{font-size:13px;margin-top:4px}
-#action-panel{flex:none;margin-top:8px}
-.act-btn{min-height:54px}
-.raise-box{padding:10px;margin-top:8px}
-.raise-amount{font-size:24px}
-input[type=range]{height:36px}
-#game-log{flex:none;height:20px;overflow:hidden;margin-top:6px;font-size:12px}
-#game-log div{display:none;border-bottom:none;padding:0}
-#game-log div:first-child{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* ハンド結果・総評は画面いっぱいのシート */
-#game-result{
-  position:fixed;left:0;right:0;top:0;bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-  max-width:560px;margin:0 auto;z-index:25;background:var(--bg);
-  padding:calc(10px + env(safe-area-inset-top)) 12px 12px;
-  overflow-y:auto;-webkit-overflow-scrolling:touch;
-}
-/* ログインボーナス */
-#bonus-card{flex:none;margin-bottom:8px}
+.rank-emblem{flex:none;width:84px;height:84px;object-fit:cover;border-radius:50%;border:3px solid var(--gold);box-shadow:0 10px 24px rgba(227,179,65,.28)}
+.grade-title{font-size:20px;font-weight:800;line-height:1.35}
+.grade-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+.grade-label{flex:none;width:52px;font-size:14px;font-weight:800}
+.grade-bar{flex:1;height:10px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}
+.grade-bar>div{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--gold-deep),var(--gold2))}
+.grade-row b{flex:none;width:30px;text-align:right}
+.grade-note{font-size:12px;color:var(--sub);margin:3px 0 0 62px;line-height:1.5}
 .bonus-inner{
-  display:flex;align-items:center;gap:12px;
-  background:linear-gradient(140deg,#3a2f10,#241d0a);
-  border:1px solid rgba(227,179,65,.65);border-radius:var(--radius);
-  padding:10px 14px;box-shadow:0 2px 10px rgba(0,0,0,.35);
+  display:flex;align-items:center;gap:14px;
+  background:var(--card-grad);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;margin-bottom:14px;box-shadow:0 14px 34px rgba(0,0,0,.45);
 }
-.bonus-coin{font-size:32px;line-height:1}
+.bonus-coin,.big-coin{
+  flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-weight:800;color:#221a04;
+  background:radial-gradient(circle at 35% 30%,#ffe9a8,#e3b341 55%,#a87c1c);
+  border:2px dashed rgba(34,26,4,.45);
+  box-shadow:0 8px 18px rgba(227,179,65,.35);
+}
+.bonus-coin{width:52px;height:52px;font-size:24px}
 .bonus-body{flex:1;min-width:0}
-.bonus-title{font-size:15px;font-weight:800;color:var(--gold2)}
-.bonus-sub{font-size:13px;color:var(--sub)}
+.bonus-title{font-size:17px;font-weight:800}
+.bonus-sub{font-size:13px;color:var(--sub);line-height:1.5}
 .bonus-btn{
-  flex:none;min-height:48px;padding:10px 16px;border-radius:12px;
-  font-size:16px;font-weight:900;background:linear-gradient(180deg,#d9a832,#b98a1f);color:#221a04;
+  flex:none;min-height:48px;padding:10px 16px;border-radius:14px;
+  background:linear-gradient(180deg,#f0c24e,#c2911f);color:#221a04;font-weight:800;font-size:15px;
 }
 .bonus-btn:disabled{background:var(--surface2);color:var(--sub)}
 #bonus-modal{
-  position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.72);
-  display:flex;align-items:center;justify-content:center;padding:24px;
+  position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+  background:rgba(3,6,12,.72);backdrop-filter:blur(4px);padding:24px;
 }
 .bonus-sheet{
-  width:100%;max-width:360px;text-align:center;
-  background:linear-gradient(160deg,#2c2410,#1c1a12);
-  border:2px solid var(--gold);border-radius:24px;padding:28px 22px;
-  box-shadow:0 12px 40px rgba(0,0,0,.6);animation:bonus-pop .35s ease;
+  width:100%;max-width:340px;text-align:center;
+  background:var(--card-grad);border:1px solid var(--line);border-radius:24px;padding:28px 22px;
+  box-shadow:0 24px 60px rgba(0,0,0,.6);
 }
-@keyframes bonus-pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
-.bonus-sheet .big-coin{font-size:64px;line-height:1.1}
-.bonus-sheet .bonus-amount{font-size:42px;font-weight:900;color:var(--gold2)}
-.bonus-days{display:flex;justify-content:center;gap:6px;margin:16px 0}
-.bonus-day{
-  width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-size:13px;font-weight:800;background:var(--surface2);color:var(--sub);
+.big-coin{width:84px;height:84px;font-size:40px;margin:0 auto 14px}
+.bonus-amount{font-size:40px;font-weight:900;color:var(--gold2);line-height:1.25}
+.bonus-days{display:flex;gap:6px;justify-content:center;margin:16px 0 6px}
+.bonus-day{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;background:rgba(255,255,255,.07);color:var(--sub)}
+.bonus-day.done{background:linear-gradient(180deg,#f0c24e,#c2911f);color:#221a04}
+.profile-card{display:flex;align-items:center;gap:10px}
+.profile-label{font-weight:800;flex:none}
+.profile-select{flex:1;min-height:44px;border-radius:12px;background:rgba(5,9,18,.7);color:var(--text);border:1px solid var(--line-soft);font-size:15px;padding:0 10px}
+
+/* ---------- 勉強 ---------- */
+#view-study{display:flex;flex-direction:column;overflow:hidden}
+.segmented{
+  flex:none;display:flex;gap:4px;padding:5px;margin-bottom:14px;
+  background:rgba(10,16,30,.85);border:1px solid var(--line);border-radius:14px;
 }
-.bonus-day.done{background:var(--gold);color:#221a04}
-@media (max-height:700px){
-  #view-home .hero-text{display:none}
-  .mode-desc{display:none}
-  .seat .avatar{width:32px;height:32px;font-size:17px}
-  #hero-cards .pcard{width:42px;height:60px}
-  .learn-item .lv{font-size:18px}
+.segmented .seg{flex:1;min-height:44px;border-radius:10px;font-size:14px;font-weight:700;color:var(--sub)}
+.segmented .seg.active{
+  background:linear-gradient(180deg,#2a3d63,#1b2a47);color:var(--gold2);
+  box-shadow:inset 0 0 0 1px var(--line);
 }
+#study-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:8px;scrollbar-width:thin;scrollbar-color:rgba(227,179,65,.35) transparent}
+.lesson-body h3{font-size:18px;margin:18px 0 6px;color:var(--gold2)}
+.lesson-body p{margin:8px 0;line-height:1.75}
+.lesson-body .formula{
+  background:rgba(0,0,0,.32);border-left:4px solid var(--gold);border-radius:8px;
+  padding:12px 14px;font-weight:700;margin:12px 0;line-height:1.6;
+}
+.lesson-body table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
+.lesson-body th,.lesson-body td{border:1px solid rgba(255,255,255,.14);padding:9px 10px;text-align:left}
+.lesson-body th{background:rgba(227,179,65,.14);color:var(--gold2)}
+.q-progress{font-size:13px;color:var(--sub);margin-bottom:8px;font-weight:700}
+.q-text{font-size:19px;font-weight:700;line-height:1.65;margin-bottom:16px;white-space:pre-line}
+.choice{
+  display:block;width:100%;text-align:left;min-height:56px;padding:14px 16px;margin-bottom:10px;
+  background:rgba(255,255,255,.04);border:1px solid var(--line-soft);border-radius:14px;
+  font-size:16px;font-weight:700;line-height:1.5;
+}
+.choice:active{filter:brightness(1.2)}
+.choice.correct{border-color:var(--ok);background:rgba(63,191,114,.16)}
+.choice.wrong{border-color:var(--red);background:rgba(211,47,47,.16)}
+.choice:disabled{opacity:.92}
+.explain{background:rgba(0,0,0,.3);border-radius:12px;padding:14px;margin:6px 0 14px;line-height:1.7}
+.range-grid{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;margin:4px 0 12px}
+.range-cell{
+  aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;border-radius:4px;
+  background:#232b3a;color:#c3cbdb;
+}
+.range-cell.in{background:#1d6b4a;color:#fff}
+.range-cell.pair.in{background:var(--gold-deep);color:#fff}
+.calc-result{font-size:17px;font-weight:700;line-height:1.8}
+.calc-result .big{font-size:32px;color:var(--gold2);font-weight:900}
 
-/* ===== 下部の詰まり解消 ===== */
-#tabbar{padding-left:6px;padding-right:6px}
-#tabbar .tab{font-size:12px;gap:3px;padding:7px 2px 5px;border-radius:14px;margin:6px 2px}
-#tabbar .tab-icon{font-size:20px}
-#tabbar .tab.active{background:rgba(227,179,65,.16)}
-.learn-grid{gap:8px}
-.learn-item{background:rgba(0,0,0,.28);border-radius:12px;padding:7px 4px;text-align:center}
-.learn-item .lv{font-size:20px;line-height:1.2}
-.learn-item .ll{font-size:11px;margin-top:2px;white-space:nowrap}
-#hero-meta .hm-name{line-height:1.35}
-#hero-meta .hm-stack{line-height:1.25}
-#hero-meta .hm-hand{line-height:1.4}
-.act-btn{font-size:17px;letter-spacing:.02em}
-.mode-desc{line-height:1.45}
-.bonus-sub{line-height:1.45}
-#game-log{margin-top:8px}
-.segmented .seg{font-size:14px;padding:0 2px}
-#gloss-search{width:100%;min-height:50px;font-size:16px;padding:10px 14px;border-radius:12px;border:2px solid #39434a;background:#10141a;color:var(--text)}
-
-/* ===== 用語まわりの詰まり解消 ===== */
-.segmented{height:48px}
-.segmented .seg{font-size:13px;letter-spacing:0;white-space:nowrap}
-#gloss-cats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-#gloss-cats::-webkit-scrollbar{display:none}
-#gloss-cats .chip-btn{flex:0 0 auto;min-height:40px;padding:8px 14px;font-size:14px}
-#gloss-list .card{padding:14px 16px!important;margin-bottom:10px!important}
-
-/* ===== ホーム画面起動時の下余白対策 ===== */
-body{position:fixed;inset:0;height:auto;padding-bottom:0}
-#tabbar{position:static;flex:none}
-
-/* ===== テーブルの重なり解消 ===== */
-#table-wrap{padding:16px 0 12px}
-#board-area{top:45%}
-.seat{width:88px;display:flex;flex-direction:column;align-items:center}
-.seat .scards{order:5;min-height:0;margin-top:2px}
-.seat .pcard.small{width:20px;height:28px}
-.seat .avatar{order:1;width:34px;height:34px;font-size:18px}
-.seat .sname{order:2;line-height:1.25;white-space:nowrap}
-.seat .sstack{order:3;line-height:1.25}
-.seat .sbet{order:4}
-.seat.hero-seat .sstack{display:none}
-#learn-panel .lp-title{font-size:13px;flex-wrap:wrap;row-gap:2px}
-.learn-item .lv{font-size:19px;white-space:nowrap}
-
-/* ===== 下部タブのラベル切れ解消 ===== */
-#tabbar{height:auto;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
-#tabbar .tab{margin:4px 2px 2px;padding:5px 2px 4px}
-
-/* ===== 卓レイアウト再設計 ===== */
-#table-wrap{flex:none;height:330px;padding:0;margin-top:2px}
-#board-area{top:50%;z-index:5;pointer-events:none}
-#pot-label{display:inline-block;background:rgba(0,0,0,.55);border:1px solid rgba(227,179,65,.5);border-radius:999px;padding:2px 14px;font-size:16px;min-height:0}
-#board{margin-top:6px}
-#board .pcard{width:34px;height:48px;font-size:15px}
-#street-label{margin-top:4px;font-size:13px}
-.seat{width:78px;z-index:6}
-.seat .avatar{width:32px;height:32px;font-size:17px;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.35);border-radius:50%;display:flex;align-items:center;justify-content:center}
-.seat.acting .avatar{border-color:var(--gold2);box-shadow:0 0 0 3px rgba(227,179,65,.45)}
-.seat .sname{font-size:12px;font-weight:700;text-shadow:0 1px 3px #000}
-.seat .sstack{font-size:12px;color:var(--gold2);font-weight:800;text-shadow:0 1px 3px #000}
-.seat .scards{position:absolute;top:-4px;display:flex;gap:2px;margin:0}
-.seat.s1 .scards,.seat.s2 .scards{right:-16px}
-.seat.s4 .scards,.seat.s5 .scards{left:-16px}
-.seat.s3 .scards{right:-20px}
-.seat .pcard.small{width:16px;height:23px;font-size:10px}
-.seat .sbet{position:absolute;white-space:nowrap;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800;color:#fff;z-index:7}
-.seat.s0 .sbet{top:-26px;left:50%;transform:translateX(-50%)}
-.seat.s3 .sbet{bottom:-26px;left:50%;transform:translateX(-50%)}
-.seat.s1 .sbet,.seat.s2 .sbet{right:-34px;top:38%}
-.seat.s4 .sbet,.seat.s5 .sbet{left:-34px;top:38%}
-.seat.folded{opacity:.45}
-#game-log{height:auto;font-size:14px;font-weight:700;color:#e8e2cf;background:rgba(255,255,255,.06);border-radius:10px;padding:7px 12px;text-align:center}
-#hero-area{padding:6px 12px}
-#hero-cards .pcard{width:44px;height:62px}
-
-/* ===== 卓の高さを画面に合わせる ===== */
-#table-wrap{height:clamp(235px,36dvh,330px)}
-.seat.s1 .sbet,.seat.s2 .sbet{right:-46px;top:58%}
-.seat.s4 .sbet,.seat.s5 .sbet{left:-46px;top:58%}
-#learn-panel{padding:8px 10px}
-.learn-item .lv{font-size:18px}
-#action-panel .btn{padding:12px 6px}
-
-/* ===== レイズ額の選択を画面内に浮かせる ===== */
-.raise-box{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:#1d2428;border:1px solid rgba(227,179,65,.55);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
-.raise-box .raise-amount{font-size:22px;font-weight:900;text-align:center;color:var(--gold2);margin-bottom:8px}
-.raise-box input[type=range]{width:100%;height:36px}
-
-/* ===== 縦型ゲーム画面（m HOLD'EM風） ===== */
-body:has(#view-game:not([hidden])) header{display:none}
-#game-table{position:relative;height:100%}
-#game-info{position:relative;z-index:8;padding:8px 4px 2px}
-#table-wrap{position:absolute;inset:34px 0 0 0;height:auto;margin:0}
-#table{position:absolute;inset:0 2% 0 2%;background:radial-gradient(ellipse at 50% 38%,#14532d 0%,#0b3d2e 55%,#072a1f 100%);border:6px solid #3a2a18;border-radius:48% 48% 44% 44%/26% 26% 20% 20%;box-shadow:inset 0 0 60px rgba(0,0,0,.55)}
-#board-area{top:47%}
-#board .pcard{width:40px;height:56px;font-size:17px}
-#pot-label{font-size:18px;padding:3px 18px}
-.seat .avatar{width:40px;height:40px;font-size:21px}
-.seat.s0 .avatar{width:52px;height:52px;font-size:28px}
-#hero-area{position:absolute;left:64px;bottom:6px;z-index:9;background:none;padding:0;margin:0;display:flex;align-items:flex-end;gap:8px}
-#hero-cards{display:flex}
-#hero-cards .pcard{width:62px;height:88px;font-size:27px;box-shadow:0 6px 16px rgba(0,0,0,.5)}
-#hero-cards .pcard:first-child{transform:rotate(-7deg)}
-#hero-cards .pcard:last-child{transform:rotate(5deg);margin-left:-14px}
-#hero-meta{background:rgba(0,0,0,.55);border-radius:12px;padding:6px 10px}
-#learn-panel{position:absolute;top:40px;left:6px;right:6px;z-index:8;background:rgba(10,20,14,.82);padding:6px 10px}
-#learn-panel .lp-title{font-size:12px}
-.learn-item{padding:4px 2px}
-.learn-item .lv{font-size:16px}
-.learn-item .ll{font-size:10px}
-#action-panel{position:absolute;right:8px;bottom:96px;z-index:10;margin:0}
-#action-panel .action-row{display:flex;flex-direction:column;gap:10px;align-items:flex-end}
-#action-panel .act-btn{width:82px;height:82px;border-radius:50%;font-size:16px;font-weight:900;border:3px solid rgba(255,255,255,.35);box-shadow:0 6px 18px rgba(0,0,0,.5);padding:4px}
-#action-panel .act-call,#action-panel .act-check{width:96px;height:96px;font-size:18px}
-.raise-box{bottom:calc(300px + env(safe-area-inset-bottom))}
-#game-log{position:absolute;left:8px;right:110px;bottom:104px;z-index:8;margin:0;font-size:13px}
-
-/* ===== 明るい青テーマ（EDGE POKER風） ===== */
-:root{--bg:#eaf2fb;--surface:#ffffff;--text:#16324f;--sub:#5b7a99;--gold:#f5a623;--gold2:#ff8a00;--green2:#1e88e5}
-body{background:linear-gradient(180deg,#1e9be0 0,#35b6f2 190px,#eaf2fb 191px);color:var(--text)}
-header#appbar{background:transparent;border-bottom:none;color:#fff;padding-top:calc(14px + env(safe-area-inset-top))}
-#appbar-title{color:#fff;font-size:26px}
-#appbar-sub{color:#dff3ff}
-.card{background:#fff;border:none;border-radius:20px;box-shadow:0 6px 18px rgba(30,110,180,.16);color:var(--text)}
-.hero-title{color:#0d5fa8}
-.hero-text,.note{color:var(--sub)}
-.mode-card{border:none;border-radius:20px;color:#fff;box-shadow:0 8px 20px rgba(30,110,180,.25);padding:18px}
-.mode-card[data-goto="study"]{background:linear-gradient(120deg,#7b5cff,#b45cff)}
-.mode-card[data-goto="training"]{background:linear-gradient(120deg,#1297e8,#35c4f2)}
-.mode-card[data-goto="play"]{background:linear-gradient(120deg,#00b894,#2ee6a8)}
-.mode-name{color:#fff;font-size:20px}
-.mode-desc{color:rgba(255,255,255,.92)}
-.mode-arrow{color:#fff}
-#tabbar{background:#fff;border-top:1px solid #d7e6f5}
-#tabbar .tab{color:#7fa3c4}
-#tabbar .tab.active{background:#e3f2fd;color:#0d7fd6}
-.segmented{background:#d9eaf8}
-.segmented .seg{color:#4a7396}
-.segmented .seg.active{background:#1297e8;color:#fff}
-.btn{background:#e3f2fd;color:#0d5fa8;border:none;border-radius:999px;font-weight:800}
-.btn-primary{background:linear-gradient(120deg,#1297e8,#35c4f2);color:#fff}
-.chip-btn{background:#e3f2fd;color:#0d5fa8;border:none}
-input,select,textarea{background:#fff;color:var(--text);border:1px solid #c4dcee}
-#table{background:radial-gradient(ellipse at 50% 38%,#2a7fbf 0%,#17639e 55%,#0d4a7a 100%);border-color:#0a3a5f}
-#game-info{color:#fff}
-#game-info .gold{color:#ffe082}
-.seat .sstack{color:#ffe082}
-
-/* ===== ホームはランチャー画面、下部タブなし ===== */
-body:has(#view-home:not([hidden])) #tabbar{display:none}
-.mode-card[data-goto="records"]{background:linear-gradient(120deg,#ff8a00,#ffb300)}
-#view-home .mode-card{min-height:92px;margin-bottom:14px}
-#view-home .mode-icon{font-size:38px}
-#view-home .hero{padding:20px}
-#view-home .hero-title{font-size:22px}
-
-/* ===== ホームはスクロール可 ===== */
-#view-home{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
-#view-home .mode-card{min-height:80px}
-
-/* ===== 対戦画面の見切れ修正 ===== */
-#table-wrap{inset:52px 0 0 0}
-#game-info{background:rgba(13,95,168,.9);border-radius:999px;padding:6px 14px;margin:6px 2px 0}
-.seat .sname{color:#fff}
-#hero-area{left:88px;bottom:10px}
-#hero-meta{max-width:138px}
-#hero-meta .hm-name{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#hero-meta .hm-stack{font-size:20px}
-#game-log{left:14px;right:14px;bottom:158px;text-align:center}
-#tabbar{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
-#tabbar .tab{font-size:11px}
-.raise-box .amt-btn{line-height:1.25;padding:8px 2px;font-weight:800}
-
-/* ===== 縦スライダー ===== */
-.raise-box{padding-right:72px}
-.raise-box input[type=range]{position:absolute;right:22px;top:44px;width:36px;height:190px;writing-mode:vertical-lr;direction:rtl;-webkit-appearance:slider-vertical;appearance:slider-vertical}
-
-/* ===== 学習表示の文字色 ===== */
-#learn-panel{background:rgba(8,32,52,.96);color:#fff}
-#learn-panel .lp-title{color:#ffd54f}
-.learn-item{background:rgba(255,255,255,.12)}
-.learn-item .lv{color:#fff}
-.learn-item .ll{color:#bfe3ff}
-#game-table:has(#learn-panel:not([hidden])) #table-wrap{inset:158px 0 0 0}
-#hero-meta{color:#fff}
-#hero-meta .hm-name{color:#fff}
-#hero-meta .hm-hand{color:#bfe3ff}
-#action-panel .act-btn{flex:none;width:90px;height:90px;white-space:nowrap;font-size:15px}
-#action-panel .act-call,#action-panel .act-check{width:102px;height:102px}
-
-/* ===== 学習表示は卓に重ねてコンパクトに ===== */
-#game-table:has(#learn-panel:not([hidden])) #table-wrap{inset:52px 0 0 0}
-#learn-panel{padding:8px 10px}
-#learn-panel .lp-head{margin-bottom:6px}
-.learn-grid{gap:6px}
-.learn-item{padding:6px 2px}
-.learn-item .lv{font-size:19px}
-.learn-item .ll{font-size:10.5px}
-#action-panel .act-btn{width:74px;height:74px;font-size:14px}
-#action-panel .act-call,#action-panel .act-check{width:86px;height:86px}
-
-/* ===== 扇型アクション ===== */
-#action-panel{position:absolute;right:0;bottom:0;width:250px;height:250px;pointer-events:none}
-.fan{position:relative;width:100%;height:100%}
-.fan button{pointer-events:auto;font-family:inherit;cursor:pointer}
-.fan-main{position:absolute;right:-46px;bottom:-46px;width:196px;height:196px;border-radius:50%;overflow:hidden;border:3px solid #b8e62e;box-shadow:0 6px 18px rgba(0,0,0,.4)}
-.fan-half{position:absolute;inset:0;border:none;color:#fff;font-weight:900;font-size:19px;line-height:1.3}
-.fan-call{background:linear-gradient(135deg,#0a7d4f,#065c3a);clip-path:polygon(0 0,100% 0,100% 100%);text-align:right;padding:26px 56px 0 0;align-items:start}
-.fan-fold{background:linear-gradient(135deg,#4a4a4a,#2c2c2c);clip-path:polygon(0 0,0 100%,100% 100%);text-align:left;padding:0 0 52px 26px}
-.fan-main:has(.fan-call):not(:has(.fan-fold)) .fan-call{clip-path:none;text-align:center;padding:0}
-.fan-mult{position:absolute;width:64px;height:64px;border-radius:50%;border:2px solid #7a3c00;background:radial-gradient(circle at 35% 30%,#f39c3c,#d2691e);color:#fff;font-weight:900;font-size:14px;line-height:1.25;box-shadow:0 4px 10px rgba(0,0,0,.35);z-index:2}
-.fm0{right:158px;bottom:96px}
-.fm1{right:128px;bottom:168px}
-.fm2{right:52px;bottom:196px}
-.fan-raise{position:absolute;right:170px;bottom:16px;width:64px;height:64px;border-radius:50%;border:2px solid #7a3c00;background:radial-gradient(circle at 35% 30%,#f39c3c,#d2691e);color:#fff;font-weight:900;font-size:14px;line-height:1.2;box-shadow:0 4px 10px rgba(0,0,0,.35);z-index:2;touch-action:none}
-.fan-confirm{position:absolute;right:8px;bottom:238px;width:230px;background:rgba(8,32,52,.96);border-radius:16px;padding:10px;z-index:5;pointer-events:auto}
-.fan-confirm .raise-amount{color:#ffd54f;font-size:26px;font-weight:900;text-align:center;margin-bottom:8px}
-
-/* ===== 扇型を縮小 ===== */
-#action-panel{width:190px;height:190px}
-.fan-main{right:-34px;bottom:-34px;width:152px;height:152px}
-.fan-half{font-size:15px}
-.fan-call{padding:20px 44px 0 0}
-.fan-fold{padding:0 0 40px 20px}
-.fan-mult{width:52px;height:52px;font-size:12px}
-.fm0{right:122px;bottom:70px}
-.fm1{right:98px;bottom:128px}
-.fm2{right:40px;bottom:150px}
-.fan-raise{right:130px;bottom:8px;width:52px;height:52px;font-size:12px}
-.fan-confirm{bottom:186px;width:210px}
-
-/* ===== 下部レイアウト再設計（扇型前提） ===== */
-#hero-area{left:8px;bottom:8px;flex-direction:column-reverse;align-items:flex-start;gap:4px}
-#hero-cards .pcard{width:54px;height:76px;font-size:24px}
-#hero-meta{max-width:none;padding:4px 10px}
-#hero-meta .hm-stack{font-size:18px}
-#action-panel{width:210px;height:210px;right:0;bottom:0}
-.fan-main{right:6px;bottom:6px;width:138px;height:138px}
-.fan-half{font-size:14px}
-.fan-call{padding:16px 8px 66px 56px}
-.fan-fold{padding:66px 56px 16px 8px}
-.fan-mult,.fan-raise{width:50px;height:50px;font-size:11.5px}
-.fan-raise{right:152px;bottom:6px}
-.fm0{right:148px;bottom:64px}
-.fm1{right:114px;bottom:120px}
-.fm2{right:56px;bottom:148px}
-.fan-confirm{bottom:206px;right:6px}
-
-/* ===== プレー中は下部バー非表示＋⋮メニュー ===== */
-body:has(#game-table:not([hidden])) #tabbar{display:none}
-#game-info{display:flex;align-items:center;gap:8px}
-.game-menu-wrap{position:relative}
-#game-menu-btn{width:36px;height:36px;border-radius:50%;border:none;background:rgba(255,255,255,.25);color:#fff;font-size:22px;font-weight:900;line-height:1;cursor:pointer}
-.game-menu{position:absolute;left:0;top:42px;z-index:30;background:#fff;border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.35);padding:6px;display:flex;flex-direction:column;min-width:190px}
-.game-menu[hidden]{display:none}
-.game-menu button{border:none;background:none;text-align:left;padding:12px 14px;font-size:15px;font-weight:700;color:#123;border-radius:10px;cursor:pointer;font-family:inherit}
-.game-menu button:active{background:#e3f0fb}
-
-/* ===== レイズの縦トラック ===== */
-.raise-track-wrap{display:flex;gap:8px;align-items:stretch;justify-content:center;margin-bottom:6px}
-.raise-track{position:relative;width:14px;height:170px;background:rgba(255,255,255,.18);border-radius:8px}
-.raise-fill{position:absolute;left:0;bottom:0;width:100%;background:linear-gradient(180deg,#ffb340,#f07818);border-radius:8px}
-.raise-thumb{position:absolute;left:50%;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #f07818;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-.raise-track-labels{display:flex;flex-direction:column;justify-content:space-between;color:#bfe3ff;font-size:11px;font-weight:700;padding:2px 0}
-.raise-track{touch-action:none;width:22px}
-.fan-confirm .btn-row{flex-wrap:wrap}
-
-/* ===== ホーム：タブ復活＋グレード ===== */
-body:has(#view-home:not([hidden])) #tabbar{display:flex}
-.grade-card{padding:16px}
-.grade-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
-.grade-badge{width:64px;height:64px;border-radius:50%;background:linear-gradient(180deg,#ffb340,#f07818);color:#fff;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(240,120,24,.4);flex:none}
-.grade-title{font-size:19px;font-weight:900}
-.grade-row{display:flex;align-items:center;gap:10px;margin-top:10px}
-.grade-label{width:52px;font-weight:800;font-size:13px}
-.grade-bar{flex:1;height:10px;background:#e3eef7;border-radius:6px;overflow:hidden}
-.grade-bar>div{height:100%;background:linear-gradient(90deg,#29b6f6,#0d7fd6);border-radius:6px}
-.grade-note{font-size:11.5px;color:#7fa3c4;margin:2px 0 0 62px}
-.rank-badge{background:linear-gradient(180deg,#7e57c2,#4527a0);font-size:30px}
-.profile-card{display:flex;align-items:center;gap:8px;padding:10px 14px}
-.profile-label{font-weight:800;font-size:13px}
-.profile-select{flex:1;padding:8px;border:1px solid #cfe3f5;border-radius:10px;font-size:15px;background:#fff}
-
-/* ===== ポカ道場 デザイン刷新 v43 ===== */
-:root{--ink:#14213d;--ink2:#1d2f52;--gold:#c9a227;--paper:#f4f5f7;--line:#e3e6ec;--muted:#6b7686}
-body{background:var(--paper);color:#1a2233;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
-#appbar{background:var(--ink);color:#fff;box-shadow:none;border-bottom:3px solid var(--gold)}
-#appbar-title{font-weight:800;letter-spacing:.14em}
-#appbar-sub{color:#aeb9cc;letter-spacing:.08em}
-.card,.hero{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px rgba(20,33,61,.06)}
-.hero-title{color:var(--ink);letter-spacing:.04em}
-.hero-text,.note{color:var(--muted)}
-.btn-primary{background:var(--ink);color:#fff;border:none;border-radius:10px;font-weight:700;letter-spacing:.06em}
-.btn-primary:active{background:var(--ink2)}
-.chip-btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px}
-.chip-btn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
-.segmented{background:#e9ecf1;border-radius:10px}
-.segmented .seg{color:var(--muted);font-weight:700}
-.segmented .seg.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,33,61,.15)}
-#tabbar{background:#fff;border-top:1px solid var(--line)}
-#tabbar .tab{color:#98a2b3}
-#tabbar .tab.active{background:transparent;color:var(--ink);font-weight:800;box-shadow:inset 0 2px 0 var(--gold);border-radius:0}
-.grade-badge{background:var(--ink);color:var(--gold);border:2px solid var(--gold);box-shadow:none;font-family:Georgia,serif}
-.rank-badge{background:#fff;color:var(--ink)}
-.grade-bar{background:#e9ecf1}
-.grade-bar>div{background:var(--ink)}
-.grade-note{color:var(--muted)}
-.stat .num{color:var(--ink)}
-.bonus-inner{background:#fff;border:1px solid var(--line)}
-.bonus-btn{background:var(--gold);color:#1a1405;border:none;font-weight:800}
-.record-row{border-bottom:1px solid var(--line)}
-input,select{border:1px solid var(--line);border-radius:10px}
-
-/* ===== ポカ道場 v44 リアルアプリ刷新 ===== */
-:root{--bg:#0b1220;--surface:#141d2e;--surface2:#1c2942;--line2:#26334d;--text:#eef2f8;--sub:#9aa8bf;--gold:#d4af37;--gold2:#e8c766;--felt:#14532d;--green:#14532d;--green2:#1b6b3a;--ok:#3fbf72;--red:#e05252}
-body{background:var(--bg);color:var(--text);font-size:16px;line-height:1.65}
-#appbar{background:#0b1220;border-bottom:1px solid var(--line2);padding:14px 18px 10px}
-#appbar-title{font-size:22px;color:#fff;letter-spacing:.18em}
-#appbar-sub{font-size:12px;color:var(--gold);letter-spacing:.14em;margin-top:2px}
-#main{padding:16px 16px 24px}
-.card,.hero{background:var(--surface);border:1px solid var(--line2);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
-.hero-title{font-size:20px;color:#fff;line-height:1.45}
-.hero-text{font-size:15px;color:var(--sub)}
-.stat{background:var(--surface2);border:1px solid var(--line2);border-radius:12px;padding:10px 14px}
-.stat .num{font-size:24px;color:#fff}
-.stat .lbl{font-size:12px;color:var(--sub)}
-.note{font-size:13px;color:var(--sub);line-height:1.6}
-.segmented{background:var(--surface);border:1px solid var(--line2);border-radius:12px;padding:4px}
-.segmented .seg{color:var(--sub);background:transparent;border-radius:9px;min-height:42px;font-size:15px}
-.segmented .seg.active{background:var(--surface2);color:#fff;box-shadow:none}
-.btn{border-radius:12px;font-size:16px;font-weight:700;min-height:50px}
-.btn-primary{background:var(--gold);color:#171204;border:none}
-.btn-green{background:var(--green2);color:#fff}
-.chip-btn{background:var(--surface2);color:var(--text);border:1px solid var(--line2)}
-.chip-btn.active{background:var(--gold);color:#171204;border-color:var(--gold)}
-.list-item{background:var(--surface);border:1px solid var(--line2);border-radius:14px;padding:16px}
-.list-item .t{font-size:17px;color:#fff}
-.list-item .d{font-size:14px;color:var(--sub)}
-.badge{background:var(--surface2);color:var(--sub)}
-.lesson-body h3{color:var(--gold2)}
-.lesson-body .formula{background:rgba(212,175,55,.1);border-left:3px solid var(--gold);color:#fff}
-.lesson-body th{background:var(--surface2)}
-.lesson-body th,.lesson-body td{border-color:var(--line2)}
-.q-text{font-size:19px;color:#fff}
-.choice{background:var(--surface);border:1px solid var(--line2);color:var(--text);border-radius:12px;font-size:16px}
-.explain{background:var(--surface2);border:1px solid var(--line2);color:var(--text)}
-.big-score{color:var(--gold2)}
-.field input,.field select{background:var(--surface2);border:1px solid var(--line2);color:#fff;border-radius:10px;font-size:17px}
-.grade-badge{background:#0b1220;color:var(--gold);border:2px solid var(--gold)}
-.grade-bar{background:var(--surface2)}
-.grade-bar>div{background:var(--gold)}
-.grade-note,.grade-label{color:var(--sub)}
-.rank-badge{background:var(--surface2);color:#fff;border:1px solid var(--line2)}
-.record-row{border-bottom:1px solid var(--line2)}
-#tabbar{background:#0d1526;border-top:1px solid var(--line2);padding-bottom:env(safe-area-inset-bottom)}
-#tabbar .tab{color:#7d8ca3;font-size:11px;gap:3px;padding:8px 0 6px;background:transparent}
-#tabbar .tab.active{color:var(--gold);box-shadow:none;font-weight:700}
-.tab-icon{display:flex;align-items:center;justify-content:center}
-.tab-icon svg{width:24px;height:24px}
-#table{background:radial-gradient(ellipse at center,#1e7a45 0%,#14532d 62%,#0d3b20 100%);border:10px solid #2a1c12;box-shadow:inset 0 0 40px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.5)}
-#pot-label{background:rgba(0,0,0,.55);color:var(--gold2);font-weight:800}
-.pcard{background:#fff;color:#111;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.45)}
-.avatar{background:var(--surface2);border:2px solid var(--line2)}
-#learn-panel{background:rgba(11,18,32,.92);border:1px solid var(--line2);color:#fff}
-#game-log{color:var(--sub)}
-
-/* ===== v45 参考画像準拠 ===== */
-body{background:radial-gradient(120% 60% at 50% 0%,#16233d 0%,#0b1220 55%)}
-#appbar{background:transparent;border-bottom:1px solid rgba(212,175,55,.25)}
-#appbar-title{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:30px;font-weight:700;letter-spacing:.08em;background:linear-gradient(180deg,#f3d98b,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent}
-#appbar-sub{color:#c9a86a}
-.card,.hero{background:linear-gradient(160deg,#1a2742,#111a2e);border:1px solid rgba(212,175,55,.45);border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
-.hero-title{font-size:21px}
-.stat{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:14px;flex:1;text-align:left}
-.stat .num{color:#e8c766}
-.grade-badge{width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2a3a5c,#0d1526 70%);border:3px solid #c9a227;box-shadow:0 0 0 4px rgba(201,162,39,.18),0 6px 16px rgba(0,0,0,.5);font-family:"Hiragino Mincho ProN",serif}
-.grade-bar{height:12px;border-radius:999px;background:#0d1526;border:1px solid rgba(255,255,255,.12)}
-.grade-bar>div{background:linear-gradient(90deg,#b98a1f,#f3d98b);border-radius:999px}
-#home-rank .card{background:linear-gradient(160deg,#3a2a1e,#1c1712);border-color:rgba(205,127,50,.55)}
-.rank-badge{background:linear-gradient(160deg,#cd7f32,#8a4f1d);color:#fff;border:none;font-weight:800}
-.btn-primary{background:linear-gradient(180deg,#e8c766,#c9a227);color:#171204}
-#table{background:radial-gradient(ellipse at 50% 42%,#22365c 0%,#16233d 58%,#0d1526 100%);border:12px solid #171310;outline:2px solid rgba(201,162,39,.5);outline-offset:-22px;box-shadow:inset 0 0 50px rgba(0,0,0,.55),0 10px 28px rgba(0,0,0,.55)}
-#pot-label{background:rgba(0,0,0,.6);border:1px solid rgba(201,162,39,.5);color:#f3d98b;border-radius:999px;padding:4px 16px}
-.avatar{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#fff;border:2px solid rgba(255,255,255,.35);box-shadow:0 4px 10px rgba(0,0,0,.45)}
-.s0 .avatar{background:linear-gradient(160deg,#c9a227,#8a6d14)}
-.s1 .avatar{background:linear-gradient(160deg,#3a6ea5,#1d3f63)}
-.s2 .avatar{background:linear-gradient(160deg,#b85450,#6e2a28)}
-.s3 .avatar{background:linear-gradient(160deg,#7a5aa0,#463064)}
-.s4 .avatar{background:linear-gradient(160deg,#c98a3a,#7d521c)}
-.s5 .avatar{background:linear-gradient(160deg,#3f8a6d,#1f4d3b)}
-.seat .nm{font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
-.seat .st{color:#e8c766;font-weight:700}
-.pos-badge,.badge-pos{background:#c9a227;color:#171204;border-radius:6px;font-weight:800;padding:1px 6px}
-.fan-mult{background:radial-gradient(circle at 35% 30%,#e89a4a,#c46a1b);color:#fff;border:2px solid rgba(255,255,255,.35);box-shadow:0 4px 12px rgba(0,0,0,.45);font-weight:800}
-.fan-raise{background:radial-gradient(circle at 35% 30%,#e89a4a,#c46a1b);color:#fff;border:2px solid rgba(255,255,255,.35);font-weight:800}
-.fan-call{background:linear-gradient(160deg,#1f9d55,#14703c);color:#fff;font-weight:900;letter-spacing:.06em}
-.fan-fold{background:linear-gradient(160deg,#22365c,#131f36);color:#fff;font-weight:900;letter-spacing:.06em}
-.fan-half small{font-weight:600;opacity:.85}
-#learn-panel{border:1px solid rgba(201,162,39,.45);border-radius:14px}
-.learn-item{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:12px}
-#tabbar{background:rgba(13,21,38,.97);border-top:1px solid rgba(201,162,39,.25)}
-
-/* v46 画像素材 */
-.avatar{overflow:hidden;padding:0}
-.avatar img{width:100%;height:100%;object-fit:cover;display:block}
-#hero-trophy{width:76px;height:76px;object-fit:contain;float:left;margin:0 14px 6px 0}
-.rank-emblem{width:84px;height:84px;object-fit:contain}
-.spos{background:#c9a227;color:#171204;border-radius:6px;font-weight:800;padding:1px 6px;margin-left:5px;font-size:11px}
-.sbet{background:rgba(0,0,0,.6);border:1px solid rgba(201,162,39,.55);color:#f3d98b;border-radius:999px;padding:1px 10px;font-weight:800}
-
-/* v47 メニューを最前面に */
-#game-info{position:relative;z-index:60;background:rgba(17,26,46,.95);border:1px solid rgba(201,162,39,.4);border-radius:14px;padding:8px 12px}
-#learn-panel{z-index:20}
-.game-menu{z-index:100;background:#16233d;border:1px solid rgba(201,162,39,.5);box-shadow:0 14px 34px rgba(0,0,0,.6)}
-.game-menu button{color:#fff}
+/* ---------- 対戦画面: グリッド縦積み ---------- */
+#view-game{overflow:hidden;padding:0;display:flex;flex-direction:column}
+#game-setup,#game-result{flex:1;min-height:0;overflow-y:auto;padding:calc(var(--sat) + 14px) 14px calc(var(--sab) + 18px)}
+#game-table{
+  flex:1;min-height:0;
+  display:grid;
+  grid-template-rows:auto auto 1fr auto auto;
+  grid-template-areas:"info" "learn" "table" "log" "bottom";
+  padding:calc(var(--sat) + 8px) 10px calc(var(--sab) + 8px);
+  gap:6px;
+  background:radial-gradient(120% 70% at 50% 30%,#16283f 0%,#081426 70%);
+}
+/* ヘッダー */
+#game-info{
+  grid-area:info;position:relative;z-index:30;
+  display:flex;align-items:center;gap:10px;
+  background:rgba(13,20,38,.95);border:1px solid var(--line);border-radius:14px;
+  padding:6px 12px 6px 6px;font-size:13px;font-weight:700;white-space:nowrap;overflow:visible;
+}
+#game-info .gold{margin-left:auto;font-size:13px}
+.game-menu-wrap{position:relative;flex:none}
+#game-menu-btn{
+  width:44px;height:44px;border-radius:50%;
+  background:rgba(227,179,65,.16);border:1px solid rgba(227,179,65,.55);
+  color:var(--gold2);font-size:22px;font-weight:900;line-height:1;
+}
+.game-menu{
+  position:absolute;left:0;top:50px;z-index:60;min-width:210px;
+  display:flex;flex-direction:column;padding:6px;
+  background:#16233d;border:1px solid rgba(227,179,65,.5);border-radius:14px;
+  box-shadow:0 14px 34px rgba(0,0,0,.6);
+}
+.game-menu button{text-align:left;padding:13px 14px;font-size:15px;font-weight:700;color:#fff;border-radius:10px;min-height:48px}
 .game-menu button:active{background:#22365c}
-#game-menu-btn{background:rgba(201,162,39,.2);border:1px solid rgba(201,162,39,.55);color:#f3d98b}
-
-/* v48 上バーの重なり解消 */
-#game-info{font-size:13px;line-height:1.35}
-#learn-panel{top:66px}
-
-/* v49 絵文字を廃し金チップ表示に統一 */
-.bonus-coin{width:44px;height:44px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#2a3a5c,#0d1526 72%);border:3px solid #c9a227;color:#f3d98b;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:20px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.45)}
-.bonus-sheet .big-coin{width:88px;height:88px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#2a3a5c,#0d1526 72%);border:4px solid #c9a227;color:#f3d98b;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:40px;font-weight:700;line-height:1;box-shadow:0 0 0 5px rgba(201,162,39,.18),0 8px 20px rgba(0,0,0,.5)}
-.bonus-inner{background:linear-gradient(160deg,#1a2742,#111a2e);border:1px solid rgba(212,175,55,.45);border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
-.bonus-title{color:#f3d98b}
-.bonus-sub{color:#9aa8bf}
-
-/* 飛んだプレイヤーは薄く表示 */
-.seat.folded .avatar{opacity:.45;filter:grayscale(.7)}
-
-/* 勝者へのチップ移動演出 */
-#game-table{position:relative}
-.fly-chip{position:absolute;width:22px;height:22px;border-radius:50%;pointer-events:none;z-index:55;
-  background:radial-gradient(circle at 35% 35%,#ffe9a8,#e3b341 55%,#9a7414);
-  border:3px dashed #fff8e1;box-shadow:0 2px 8px rgba(0,0,0,.6)}
-.win-amount{position:absolute;pointer-events:none;z-index:56;font-size:22px;font-weight:900;color:#ffd75e;
-  text-shadow:0 2px 6px #000,0 0 14px rgba(227,179,65,.8);white-space:nowrap}
-.seat.winner-glow .avatar{box-shadow:0 0 0 3px #ffd75e,0 0 22px 6px rgba(255,215,94,.75)!important}
-
-/* ブラインドアップ告知 */
-.blind-up{position:absolute;left:50%;top:42%;z-index:70;pointer-events:none;text-align:center;
-  background:linear-gradient(180deg,rgba(20,28,48,.96),rgba(10,14,26,.96));
-  border:2px solid #e3b341;border-radius:18px;padding:18px 34px;
-  box-shadow:0 10px 40px rgba(0,0,0,.7),0 0 30px rgba(227,179,65,.35)}
-.bu-title{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:26px;font-weight:800;letter-spacing:.12em;
-  background:linear-gradient(180deg,#ffe9a8,#e3b341);-webkit-background-clip:text;background-clip:text;color:transparent}
-.bu-sub{margin-top:6px;font-size:19px;font-weight:800;color:#f5eeda}
-
-/* 配札・ベットチップ・回収演出 */
-@keyframes dealIn{
-  0%{transform:translateY(-46px) rotateY(90deg) scale(.7);opacity:0}
-  55%{transform:translateY(4px) rotateY(0) scale(1.06);opacity:1}
-  100%{transform:translateY(0) rotateY(0) scale(1);opacity:1}
+/* 学習表示: 卓の上の帯。席には重ならない */
+#learn-panel{
+  grid-area:learn;
+  background:rgba(7,12,24,.92);border:1px solid var(--line);border-radius:14px;
+  padding:8px 12px;
 }
-.pcard.deal-in{animation:dealIn .55s cubic-bezier(.25,.8,.35,1) both;transform-origin:center}
-.chip-stack{position:relative;height:14px;margin:2px auto 0;width:26px}
-.chip-stack span{position:absolute;left:50%;width:24px;height:9px;border-radius:50%;transform:translateX(-50%);
-  background:radial-gradient(ellipse at 50% 35%,#ffe9a8,#e3b341 60%,#8a6410);
-  border:2px dashed rgba(255,248,225,.9);box-shadow:0 1px 3px rgba(0,0,0,.55)}
-.chip-stack span:nth-child(1){bottom:0}
-.chip-stack span:nth-child(2){bottom:4px}
-.chip-stack span:nth-child(3){bottom:8px}
-.chip-stack span:nth-child(4){bottom:12px}
-.chip-stack span:nth-child(5){bottom:16px}
-.chip-stack span:nth-child(6){bottom:20px}
-.fly-chip.collect{width:18px;height:18px}
-
-@keyframes dealIn{
-  0%{transform:translateY(-70px) rotateY(90deg) scale(.65);opacity:0}
-  45%{transform:translateY(6px) rotateY(-18deg) scale(1.12);opacity:1}
-  70%{transform:translateY(-2px) rotateY(8deg) scale(1.03)}
-  100%{transform:translateY(0) rotateY(0) scale(1);opacity:1}
+.lp-title{font-size:13px;font-weight:800;color:var(--gold2);line-height:1.45}
+.learn-grid{display:flex;gap:6px;margin-top:6px}
+.learn-item{
+  flex:1;min-width:0;text-align:center;padding:6px 2px;border-radius:10px;
+  background:rgba(255,255,255,.05);border:1px solid var(--line-soft);
 }
-.pcard.deal-in{animation:dealIn .7s cubic-bezier(.25,.8,.35,1) both}
-
-/* ホーム画面起動時の見切れ・白帯対策 */
-html{background:#0b1220;height:100%}
-body{position:fixed;inset:0;height:100dvh;max-height:100dvh}
-#tabbar{padding-bottom:max(env(safe-area-inset-bottom),10px)}
-
-/* ステータスバーに被らないよう上部セーフエリア */
-body{padding-top:env(safe-area-inset-top)}
-
-/* 上部余白の二重掛けを解消：セーフエリアはアプリバー側だけ */
-body{padding-top:0}
-#appbar{padding-top:calc(10px + env(safe-area-inset-top))}
-
-/* 下の余白対策：dvhではなく画面全体の高さに合わせる */
-html,body{height:100%}
-body{height:-webkit-fill-available;max-height:none;padding-bottom:0}
-
-/* ホーム画面起動時：実画面高さに合わせ、下帯を消す */
-body{height:auto;max-height:none}
-#view-game{padding-top:env(safe-area-inset-top)}
-
-/* 表示崩れ修正：手札の見切れ・ログ重なり・自分の席表示の重複 */
-#hero-area{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
-.seat.s0 .sname,.seat.s0 .sstack{display:none}
-#game-log{bottom:196px}
-
-/* スートの色：ハート・ダイヤは赤 */
-.pcard.red{color:#d32f2f}
-.suit-red{color:#ff5252}
-
-/* アクションボタンを画面下端から上げる */
-#action-panel{bottom:calc(18px + env(safe-area-inset-bottom))}
-
-/* 全画面共通：下端の見切れ防止 */
-#tabbar{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
-#view-home{padding-bottom:24px}
-.grade-badge{margin-top:6px}
-
-/* ボード・相手手札でもハート・ダイヤは赤（詳細度対策） */
-#board .pcard.red,.seat .pcard.red,#hero-cards .pcard.red{color:#d32f2f}
-
-/* 全画面点検の修正（v70）：バッジ・パネル・ログの重なり解消 */
-.seat .sbet{position:absolute;z-index:5;white-space:nowrap;font-size:12px}
-.seat.s1 .sbet,.seat.s2 .sbet{right:auto;left:calc(100% + 2px);top:30%}
-.seat.s4 .sbet,.seat.s5 .sbet{left:auto;right:calc(100% + 2px);top:30%}
-.seat.s3 .sbet{bottom:auto;top:calc(100% + 2px);left:50%;transform:translateX(-50%)}
-.seat.s0 .sbet{top:auto;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%)}
-#game-table:has(#learn-panel:not([hidden])) .seat.s3{top:19%!important}
-#hero-area{left:76px}
-.seat.s0 .avatar{opacity:.0}
-#game-log div{display:none}
-#game-log div:first-child{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fan-fold,.fan-call{text-align:center}
-h1,h2,.sec{word-break:keep-all;overflow-wrap:anywhere}
-
-/* デザイン見直し v73（UI/UX Pro Max: Dark Mode OLED + Trust navy/premium gold）
-   既存の濃紺＋金＋明朝体は維持し、コントラスト・余白・タップ領域を底上げ */
-:root{
-  --bg:#070d1a; --surface:#0f172a; --surface2:#16233d;
-  --gold:#c9a227; --gold2:#e3b341; --text:#f5f1e6; --sub:#b8c2d4;
-  --border:rgba(201,162,39,.28);
+.learn-item .lv{font-size:18px;font-weight:900;line-height:1.3;white-space:nowrap}
+.learn-item .ll{font-size:11px;color:var(--sub);font-weight:700}
+.learn-notes{font-size:12px;color:var(--sub);margin-top:5px;line-height:1.5}
+/* 卓 */
+#table-wrap{grid-area:table;position:relative;min-height:0}
+#table{
+  position:absolute;inset:2px 4px;
+  border-radius:170px;
+  background:radial-gradient(ellipse at 50% 42%,#23406b 0%,#152a4a 58%,#0d1d36 100%);
+  border:9px solid #3d2716;
+  box-shadow:inset 0 0 0 2px rgba(227,179,65,.55),inset 0 18px 42px rgba(0,0,0,.5),0 18px 40px rgba(0,0,0,.5);
 }
-body{background:radial-gradient(120% 60% at 50% 0%,#101c33 0%,#070d1a 60%);color:var(--text)}
-.card{background:linear-gradient(180deg,rgba(22,35,61,.92),rgba(15,23,42,.96));border:1px solid var(--border);border-radius:18px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
-button,.btn,.tab{min-height:44px}
-.tab{gap:2px;padding-top:8px}
-.sub,.note{color:var(--sub)}
-h1,h2,.sec{letter-spacing:.02em}
-input,select{min-height:44px;font-size:16px}
-.chip-btn,.preset-btn{min-height:44px;min-width:44px}
-a{color:var(--gold2)}
-
-/* デザイン点検の修正 v74：コントラストと折り返し */
-.range-cell{background:#232b3a;color:#c3cbdb;font-size:10.5px}
-.seat.folded{opacity:.62}
-#reset-data{background:rgba(176,58,58,.16)!important;color:#ffb3b3!important}
-.fan-raise{white-space:nowrap;font-size:11px;line-height:1.15}
-.fan-mult{min-width:44px;min-height:44px}
-
-/* ===== v76 layout redesign layer ===== */
-:root{--radius:18px;--line:rgba(227,179,65,.22)}
-body{letter-spacing:.01em}
-.view{padding:18px 16px 28px}
-.card{background:linear-gradient(165deg,rgba(30,42,68,.92),rgba(13,20,38,.94));border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 14px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
-h2.sec,.sec{font-size:20px;letter-spacing:.04em;margin:0 0 12px}
-.note{line-height:1.65}
-.btn{border-radius:14px;font-weight:800;box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25)}
-.btn-primary{background:linear-gradient(180deg,#f0c24e,#c2911f)}
-.segmented{background:rgba(10,16,30,.85);border:1px solid var(--line);border-radius:14px;padding:5px}
-.segmented .seg{border-radius:10px}
-.segmented .seg.active{background:linear-gradient(180deg,#2a3d63,#1b2a47);color:var(--gold2);box-shadow:inset 0 0 0 1px var(--line)}
-.list-item{background:linear-gradient(165deg,rgba(30,42,68,.85),rgba(13,20,38,.9));border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:15px 16px;margin-bottom:10px}
-.chip-btn{border:1px solid rgba(255,255,255,.1)}
-#tabbar{background:rgba(7,11,22,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
-#tabbar button{font-weight:700}
-#tabbar button.active{color:var(--gold2)}
-/* home */
-.grade-badge{filter:drop-shadow(0 10px 22px rgba(227,179,65,.28))}
-.bar,.meter{border-radius:999px;overflow:hidden;background:rgba(255,255,255,.08)}
-/* game table */
-#game-table{background:radial-gradient(120% 90% at 50% 38%,#1d3a5f 0%,#10233e 55%,#081426 100%)}
-#table-felt,.table-felt{background:radial-gradient(ellipse at 50% 42%,#2e6b4f 0%,#1d4d37 58%,#123524 100%)!important;border:10px solid #4a2f1b!important;box-shadow:inset 0 0 0 2px rgba(227,179,65,.5),inset 0 18px 40px rgba(0,0,0,.45),0 24px 50px rgba(0,0,0,.55)!important}
-.seat .sname,.seat .sstack{background:rgba(5,9,18,.72);border:1px solid rgba(255,255,255,.09);padding:1px 8px;border-radius:999px;display:inline-block}
-.seat .avatar{box-shadow:0 8px 18px rgba(0,0,0,.5)}
-.pcard{box-shadow:0 6px 14px rgba(0,0,0,.45);border-radius:7px}
-#pot-label,.pot-label{background:rgba(5,9,18,.78)!important;border:1px solid var(--line)!important;border-radius:999px;padding:4px 14px}
-#learn-panel{background:rgba(7,12,24,.9)!important;border:1px solid var(--line)!important;border-radius:16px;backdrop-filter:blur(10px)}
-.choice{border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04)}
-.range-cell{border-radius:4px}
-input,select{border-radius:12px!important}
-
-/* ===== v77 audit fixes ===== */
-#tabbar{position:fixed!important;left:0;right:0;bottom:0;z-index:60}
-.view{padding-bottom:110px}
-#view-home,#study-body,#records-body{scrollbar-width:thin;scrollbar-color:rgba(227,179,65,.35) transparent}
-#view-home::-webkit-scrollbar,#study-body::-webkit-scrollbar,#records-body::-webkit-scrollbar{width:4px}
-#view-home::-webkit-scrollbar-thumb,#study-body::-webkit-scrollbar-thumb,#records-body::-webkit-scrollbar-thumb{background:rgba(227,179,65,.35);border-radius:4px}
-.seat.s3{top:22%!important}
-.list-item .t{word-break:keep-all}
-
-/* ===== v78 real-device overlap fixes ===== */
-#main{padding:8px 8px 20px}
-#view-game{padding:4px 2px 90px}
-#learn-panel{padding:10px 12px!important}
-#learn-panel .learn-item .lv{font-size:20px}
-#learn-panel .learn-grid{gap:6px}
-.seat{width:88px}
-.seat .avatar{width:40px;height:40px}
-.seat .sname{font-size:12px}
-.seat .sstack{font-size:12px}
-#action-panel{transform:scale(.86);transform-origin:bottom right}
+#board-area{
+  position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;align-items:center;gap:8px;z-index:4;
+}
+#pot-label{
+  min-height:30px;display:flex;align-items:center;
+  background:rgba(5,9,18,.8);border:1px solid var(--line);border-radius:999px;
+  padding:3px 16px;font-size:16px;font-weight:900;color:var(--gold2);white-space:nowrap;
+}
+#pot-label:empty{visibility:hidden}
+#board{display:flex;gap:5px}
 #street-label{display:none}
-
-/* v79 bottom band */
-html,body{height:100dvh!important;max-height:none!important}
-#tabbar{bottom:0!important;margin:0!important}
-
-/* v80 header/learn/seat */
-#view-game{padding-top:calc(env(safe-area-inset-top) + 6px)}
-#game-info{font-size:13px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
-#game-info>*{white-space:nowrap}
-#learn-panel .learn-item{padding:6px 4px}
-#learn-panel .learn-item .lv{font-size:17px}
-#learn-panel .learn-item .ll{font-size:11px}
-.seat .sbet{font-size:11px;padding:1px 7px}
-
-/* v81 board/menu stacking */
-#board{position:relative;z-index:5}
-.seat{z-index:3}
-.seat .scards{position:relative;z-index:1}
-#game-info{position:relative;z-index:80}
-.game-menu-wrap{position:relative;z-index:90}
-#game-menu-btn{position:relative;z-index:91;width:44px;height:44px;pointer-events:auto}
-.game-menu{z-index:95}
-#learn-panel{position:relative;z-index:4}
-
-/* v83 compact learn strip */
-#learn-panel{padding:8px 10px!important;margin:4px 2px}
-#learn-panel .learn-grid{display:flex;gap:4px}
-#learn-panel .learn-item{flex:1;padding:4px 2px;border-radius:10px}
-#learn-panel .learn-item .lv{font-size:15px}
-#learn-panel .learn-item .ll{font-size:10px}
-#learn-panel .learn-notes{font-size:12px;margin-top:4px}
-
-/* v84 game layout: learn panel above table, no bottom band */
-#view-game{padding-bottom:0!important}
-#game-table{height:calc(100dvh - 8px)}
-#table-wrap{inset:64px 0 0 0}
-#game-table:has(#learn-panel:not([hidden])) #table-wrap{inset:186px 0 0 0}
-#learn-panel{position:absolute;top:66px;left:4px;right:4px;margin:0}
+/* カード */
+.pcard{
+  width:45px;height:63px;border-radius:7px;flex:none;
+  background:linear-gradient(180deg,#ffffff,#eef0f4);color:#14181f;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:22px;font-weight:900;line-height:1.05;
+  box-shadow:0 6px 14px rgba(0,0,0,.45);
+}
+.pcard .suit{font-size:20px}
+.pcard.red{color:var(--red)}
+.pcard.small{width:24px;height:34px;font-size:12px;border-radius:4px}
+.pcard.small .suit{font-size:11px}
+.pcard.back{background:repeating-linear-gradient(45deg,#7a1f2b,#7a1f2b 5px,#5d1620 5px,#5d1620 10px);border:2px solid #fdfcf7}
+.pcard.empty{background:rgba(255,255,255,.1);border:2px dashed rgba(255,255,255,.3);box-shadow:none}
+@keyframes dealIn{from{transform:translateY(-26px) rotateY(88deg);opacity:0}to{transform:none;opacity:1}}
+.pcard.deal-in{animation:dealIn .45s ease both}
+/* 席 (卓内%配置。JSのinline left/topを上書きして安全圏に置く) */
+.seat{
+  position:absolute;width:82px;transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;align-items:center;gap:1px;z-index:3;text-align:center;
+}
+.seat.s0{display:none} /* ヒーローは下部行に表示 */
+.seat.s1{left:12%!important;top:70%!important}
+.seat.s2{left:16%!important;top:26%!important}
+.seat.s3{left:50%!important;top:15%!important}
+.seat.s4{left:84%!important;top:26%!important}
+.seat.s5{left:88%!important;top:70%!important}
+.seat .scards{display:flex;gap:3px;justify-content:center;min-height:34px;align-items:flex-end}
+.seat .avatar{
+  width:40px;height:40px;border-radius:50%;overflow:hidden;flex:none;
+  border:2px solid rgba(255,255,255,.35);background:#22365c;
+  box-shadow:0 6px 14px rgba(0,0,0,.5);
+}
+.seat .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.seat.acting .avatar{border-color:var(--gold);box-shadow:0 0 0 3px rgba(227,179,65,.55),0 6px 14px rgba(0,0,0,.5)}
+.seat.folded{opacity:.55}
+.seat.folded .avatar{filter:grayscale(.8)}
+.seat.winner-glow .avatar{border-color:var(--gold2);box-shadow:0 0 22px 6px rgba(227,179,65,.75)}
+.seat .sname,.seat .sstack{
+  background:rgba(5,9,18,.78);border:1px solid rgba(255,255,255,.1);
+  padding:1px 8px;border-radius:999px;line-height:1.45;white-space:nowrap;
+}
+.seat .sname{font-size:12px;font-weight:800}
+.seat .sstack{font-size:12px;font-weight:800;color:var(--gold2)}
+.seat .spos{font-size:10px;font-weight:800;background:#fff;color:#111;border-radius:999px;padding:0 6px;margin-left:4px}
+.seat .sbet{
+  font-size:11px;font-weight:800;color:#fff;white-space:nowrap;
+  background:rgba(5,9,18,.82);border:1px solid var(--line);border-radius:999px;padding:1px 8px;line-height:1.5;
+}
+.chip-stack{position:relative;height:12px;width:26px}
+.chip-stack span{
+  position:absolute;left:0;width:26px;height:7px;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 40%,#ffe9a8,#e3b341 60%,#a87c1c);
+  border:1px dashed rgba(34,26,4,.5);
+}
+.chip-stack span:nth-child(1){bottom:0}.chip-stack span:nth-child(2){bottom:3px}
+.chip-stack span:nth-child(3){bottom:6px}.chip-stack span:nth-child(4){bottom:9px}
+.chip-stack span:nth-child(5){bottom:12px}.chip-stack span:nth-child(6){bottom:15px}
+/* ログ: 1行だけ */
+#game-log{
+  grid-area:log;height:24px;overflow:hidden;
+  font-size:13px;color:var(--sub);text-align:center;line-height:24px;white-space:nowrap;
+}
+#game-log>div{display:none}
+#game-log>div:first-child{display:block;overflow:hidden;text-overflow:ellipsis}
+/* 下部行: ヒーロー(左) と アクション(右) */
+#hero-area{
+  grid-area:bottom;justify-self:start;align-self:end;z-index:5;
+  display:flex;flex-direction:column;gap:6px;max-width:52%;
+}
+#hero-meta{
+  background:rgba(5,9,18,.85);border:1px solid var(--line-soft);border-radius:14px;
+  padding:8px 12px;line-height:1.4;
+}
+.hm-name{font-size:13px;font-weight:800;white-space:nowrap}
+.hm-stack{font-size:20px;font-weight:900;color:var(--gold2);line-height:1.3}
+.hm-hand{font-size:13px;font-weight:700;color:#a9c6e8;white-space:nowrap}
+#hero-cards{display:flex;padding-left:6px}
+#hero-cards .pcard{width:56px;height:78px;font-size:24px}
+#hero-cards .pcard:first-child{transform:rotate(-6deg)}
+#hero-cards .pcard:last-child{transform:rotate(5deg);margin-left:-14px}
+#action-panel{grid-area:bottom;justify-self:end;align-self:end;z-index:6}
+#action-panel .note{padding:14px 6px}
+/* 扇型アクション */
+.fan{position:relative;width:202px;height:202px}
+.fan-main{
+  position:absolute;right:0;bottom:0;width:132px;height:132px;border-radius:50%;
+  overflow:hidden;border:3px solid #b6e34d;
+  box-shadow:0 14px 30px rgba(0,0,0,.55);
+  background:#16283f;
+}
+.fan-half{position:absolute;inset:0;font-size:16px;font-weight:900;line-height:1.35;color:#fff;display:flex;flex-direction:column;align-items:center}
+.fan-half small{font-size:11px;font-weight:700;white-space:nowrap}
+.fan-call{background:linear-gradient(150deg,#27b765,#157a43);clip-path:polygon(16% 0,100% 0,100% 84%);justify-content:flex-start;align-items:flex-end;padding:14px 16px 0 0}
+.fan-fold{background:linear-gradient(150deg,#1d3355,#101f38);clip-path:polygon(0 16%,84% 100%,0 100%);justify-content:flex-end;align-items:flex-start;padding:0 0 26px 16px}
+.fan-main:has(.fan-call):not(:has(.fan-fold)) .fan-call{clip-path:none;justify-content:center;align-items:center;padding:0}
+.fan-half:active{filter:brightness(1.25)}
+.fan-mult,.fan-raise{
+  position:absolute;width:54px;height:54px;border-radius:50%;
+  background:linear-gradient(180deg,#f59a3d,#d9751a);color:#fff;
+  border:2px solid rgba(255,255,255,.35);
+  font-size:13px;font-weight:900;line-height:1.3;
+  box-shadow:0 8px 18px rgba(0,0,0,.5);
+}
+.fan-mult:active,.fan-raise:active{filter:brightness(1.2)}
+.fan .fm0{left:8px;bottom:66px}
+.fan .fm1{left:34px;bottom:122px}
+.fan .fm2{left:88px;bottom:150px}
+.fan-raise{left:6px;bottom:4px;font-size:12px}
+/* レイズ額調整 */
+.fan-confirm{
+  position:absolute;right:0;bottom:140px;width:230px;z-index:20;
+  background:rgba(10,17,32,.97);border:1px solid var(--line);border-radius:16px;
+  padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.65);
+}
+.raise-amount{text-align:center;font-size:24px;font-weight:900;color:var(--gold2);margin:8px 0 12px}
+.raise-track-wrap{display:flex;gap:12px;align-items:stretch;justify-content:center}
+.raise-track{
+  position:relative;width:44px;height:150px;border-radius:999px;flex:none;
+  background:rgba(255,255,255,.1);border:1px solid var(--line-soft);touch-action:none;
+}
+.raise-fill{position:absolute;left:0;right:0;bottom:0;border-radius:999px;background:linear-gradient(180deg,#f0c24e,#c2911f)}
+.raise-thumb{
+  position:absolute;left:50%;transform:translateX(-50%);width:34px;height:22px;border-radius:999px;
+  background:#fff;box-shadow:0 4px 10px rgba(0,0,0,.5);
+}
+.raise-track-labels{display:flex;flex-direction:column;justify-content:space-between;font-size:12px;color:var(--sub);font-weight:700;padding:2px 0}
+/* 演出 */
+.fly-chip{
+  position:fixed;width:26px;height:26px;border-radius:50%;z-index:90;pointer-events:none;
+  background:radial-gradient(circle at 35% 30%,#ffe9a8,#e3b341 60%,#a87c1c);
+  border:2px dashed rgba(34,26,4,.5);
+  transform:translate(-50%,-50%);
+  transition:left .65s ease,top .65s ease,opacity .65s ease;
+}
+.win-amount{
+  position:fixed;z-index:91;pointer-events:none;transform:translate(-50%,-50%);
+  font-size:22px;font-weight:900;color:var(--gold2);
+  text-shadow:0 2px 10px rgba(0,0,0,.8);
+  animation:winFloat 1.8s ease both;
+}
+@keyframes winFloat{0%{opacity:0;margin-top:10px}20%{opacity:1}100%{opacity:0;margin-top:-26px}}
+.blind-up{
+  position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:95;
+  text-align:center;background:rgba(10,17,32,.96);border:1px solid var(--gold);
+  border-radius:20px;padding:22px 34px;box-shadow:0 24px 60px rgba(0,0,0,.65);
+  animation:blindPop .35s ease both;pointer-events:none;
+}
+.bu-title{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:26px;font-weight:800;color:var(--gold2);letter-spacing:.06em}
+.bu-sub{font-size:16px;font-weight:800;margin-top:4px}
+@keyframes blindPop{from{transform:translate(-50%,-50%) scale(.8);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+/* 背の低い画面 (ブラウザ表示) では下部と席を少し縮める */
+@media (max-height:720px){
+  .fan{width:176px;height:176px}
+  .fan-main{width:116px;height:116px}
+  .fan-mult,.fan-raise{width:48px;height:48px;font-size:12px}
+  .fan .fm0{left:4px;bottom:58px}
+  .fan .fm1{left:26px;bottom:106px}
+  .fan .fm2{left:74px;bottom:130px}
+  .fan-raise{left:2px;bottom:2px}
+  #hero-cards .pcard{width:48px;height:67px}
+  .seat .avatar{width:34px;height:34px}
+  .seat .scards{min-height:30px}
+  .pcard{width:42px;height:59px;font-size:18px}
+  .seat{transform:translate(-50%,-50%) scale(.78)}
+  .seat.s3{top:24%!important}
+  .seat.s2,.seat.s4{top:32%!important}
+  #board-area{top:59%}
+  .fan-half{font-size:14px}
+  .fan-call{padding:16px 14px 0 0}
+  .fan-fold{padding:0 0 14px 14px}
+  .pcard .suit{font-size:17px}
+}
