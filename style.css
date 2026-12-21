@@ -926,3 +926,12 @@ h2.sec,.sec{font-size:20px;letter-spacing:.04em;margin:0 0 12px}
 .choice{border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04)}
 .range-cell{border-radius:4px}
 input,select{border-radius:12px!important}
+
+/* ===== v77 audit fixes ===== */
+#tabbar{position:fixed!important;left:0;right:0;bottom:0;z-index:60}
+.view{padding-bottom:110px}
+#view-home,#study-body,#records-body{scrollbar-width:thin;scrollbar-color:rgba(227,179,65,.35) transparent}
+#view-home::-webkit-scrollbar,#study-body::-webkit-scrollbar,#records-body::-webkit-scrollbar{width:4px}
+#view-home::-webkit-scrollbar-thumb,#study-body::-webkit-scrollbar-thumb,#records-body::-webkit-scrollbar-thumb{background:rgba(227,179,65,.35);border-radius:4px}
+.seat.s3{top:22%!important}
+.list-item .t{word-break:keep-all}
