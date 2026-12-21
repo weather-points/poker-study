@@ -971,3 +971,11 @@ html,body{height:100dvh!important;max-height:none!important}
 #game-menu-btn{position:relative;z-index:91;width:44px;height:44px;pointer-events:auto}
 .game-menu{z-index:95}
 #learn-panel{position:relative;z-index:4}
+
+/* v83 compact learn strip */
+#learn-panel{padding:8px 10px!important;margin:4px 2px}
+#learn-panel .learn-grid{display:flex;gap:4px}
+#learn-panel .learn-item{flex:1;padding:4px 2px;border-radius:10px}
+#learn-panel .learn-item .lv{font-size:15px}
+#learn-panel .learn-item .ll{font-size:10px}
+#learn-panel .learn-notes{font-size:12px;margin-top:4px}
