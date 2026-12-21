@@ -1215,7 +1215,7 @@ function renderHeroActions() {
   if (G.mode === 'training' && G.learnOn) {
     panel.hidden = false;
     panel.innerHTML = `
-      <div class="lp-title">学習表示（目安）　${snap.position}・${snap.holeClass}・残り${snap.stackBB}BB${snap.toCall > 0 ? '・コール' + fmt(snap.toCall) : ''}</div>
+      <div class="lp-title">${snap.position}・${snap.holeClass}・${snap.stackBB}BB${snap.toCall > 0 ? '・コール' + fmt(snap.toCall) : ''}</div>
       <div class="learn-grid">
         <div class="learn-item"><div class="lv">${snap.toCall > 0 ? pct(snap.reqEq) : '—'}</div><div class="ll">必要勝率</div></div>
         <div class="learn-item"><div class="lv">${pct(snap.estEq)}</div><div class="ll">推定勝率</div></div>
@@ -1358,8 +1358,8 @@ function renderGame() {
         <button id="gm-home">ホームに戻る</button>
       </span>
     </span>
-    <span>${G.mode === 'training' ? 'トレーニング' : 'プレイ'}・${G.format === 'cash' ? 'キャッシュ' : 'トーナメント'}</span>
-    <span class="gold">ハンド${G.handNum}　${sb}/${bb}${G.format === 'tourney' ? `　Lv${Math.min(TOURNEY_LEVELS.length, Math.floor((G.handNum - 1) / 6) + 1)}${Math.floor((G.handNum - 1) / 6) < TOURNEY_LEVELS.length - 1 ? `（次まであと${6 - ((G.handNum - 1) % 6)}ハンド）` : '（最終）'}` : ''}</span>`;
+    <span>${G.mode === 'training' ? '練習' : 'プレイ'}${G.format === 'tourney' ? '・トナメ' : ''}</span>
+    <span class="gold">ハンド${G.handNum}　${sb}/${bb}${G.format === 'tourney' ? `　Lv${Math.min(TOURNEY_LEVELS.length, Math.floor((G.handNum - 1) / 6) + 1)}${Math.floor((G.handNum - 1) / 6) < TOURNEY_LEVELS.length - 1 ? `（あと${6 - ((G.handNum - 1) % 6)}ハンド）` : '（最終）'}` : ''}</span>`;
   const gmBtn = $('#game-menu-btn');
   if (gmBtn) gmBtn.addEventListener('click', () => { $('#game-menu').hidden = !$('#game-menu').hidden; });
   const gmExit = $('#gm-exit');

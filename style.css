@@ -507,3 +507,30 @@ ul.tight{margin:6px 0;padding-left:20px;line-height:1.7;font-size:15px}
   .fan-fold{padding:0 0 14px 14px}
   .pcard .suit{font-size:17px}
 }
+
+/* v86 width containment + info diet */
+html{background:var(--bg);overflow-x:hidden}
+body{width:100%;max-width:100%;overflow-x:hidden;background-color:var(--bg)}
+#main{min-width:0;max-width:min(560px,100%)}
+.view{max-width:100%;overflow-x:hidden}
+#game-table{grid-template-columns:minmax(0,1fr);width:100%;max-width:100%}
+#game-table>*{min-width:0;max-width:100%}
+#game-info{flex-wrap:wrap;white-space:normal;row-gap:2px}
+#game-info .gold{margin-left:auto;text-align:right;white-space:nowrap}
+#learn-panel{min-width:0}
+.lp-title{white-space:normal;overflow-wrap:anywhere}
+.learn-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.learn-item .lv{font-size:16px}
+#table-wrap{min-width:0;overflow:visible}
+#board{max-width:100%}
+#board .pcard{width:min(45px,11.5vw);height:auto;aspect-ratio:45/63}
+#hero-area{max-width:44%}
+.fan{width:min(196px,52vw);height:min(196px,52vw)}
+.fan-main{width:min(132px,35vw);height:min(132px,35vw)}
+@media (max-width:380px){
+  .fan-half{font-size:14px}
+  .fan-half small{font-size:10px}
+  .fan-call{padding:12px 12px 0 0}
+  .fan-fold{padding:0 0 20px 12px}
+  .fan-mult,.fan-raise{width:48px;height:48px;font-size:12px}
+}
