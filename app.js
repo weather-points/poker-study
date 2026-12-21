@@ -591,7 +591,7 @@ let gameMode = 'training';
 
 function enterGameMode(mode) {
   gameMode = mode;
-  if (!G || G.mode !== mode || G.sessionOver) renderGameSetup();
+  if (!G || G.mode !== mode || G.sessionOver) { clearTimeout(G && G.timer); G = null; renderGameSetup(); }
 }
 function renderGameSetup() {
   $('#game-table').hidden = true;

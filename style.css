@@ -935,3 +935,16 @@ input,select{border-radius:12px!important}
 #view-home::-webkit-scrollbar-thumb,#study-body::-webkit-scrollbar-thumb,#records-body::-webkit-scrollbar-thumb{background:rgba(227,179,65,.35);border-radius:4px}
 .seat.s3{top:22%!important}
 .list-item .t{word-break:keep-all}
+
+/* ===== v78 real-device overlap fixes ===== */
+#main{padding:8px 8px 20px}
+#view-game{padding:4px 2px 90px}
+#learn-panel{padding:10px 12px!important}
+#learn-panel .learn-item .lv{font-size:20px}
+#learn-panel .learn-grid{gap:6px}
+.seat{width:88px}
+.seat .avatar{width:40px;height:40px}
+.seat .sname{font-size:12px}
+.seat .sstack{font-size:12px}
+#action-panel{transform:scale(.86);transform-origin:bottom right}
+#street-label{display:none}
