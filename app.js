@@ -580,7 +580,7 @@ let gameMode = 'training';
 
 function enterGameMode(mode) {
   gameMode = mode;
-  if (!G || G.mode !== mode || G.sessionOver) { clearTimeout(G && G.timer); G = null; renderGameSetup(); }
+  if (!G || G.mode !== mode || G.sessionOver) { resetGameState(); renderGameSetup(); }
 }
 function renderGameSetup() {
   $('#game-table').hidden = true;
@@ -616,7 +616,22 @@ function renderGameSetup() {
   });
 }
 
+function resetGameState() {
+  if (G) { clearTimeout(G.timer); G._botDueAt = 0; G.nextHandAt = 0; }
+  G = null;
+  $('#game-result').hidden = true;
+  $('#game-result').innerHTML = '';
+  $('#seats').innerHTML = '';
+  $('#board').innerHTML = '';
+  $('#hero-area').innerHTML = '';
+  $('#action-panel').innerHTML = '';
+  $('#learn-panel').hidden = true;
+  $('#learn-panel').innerHTML = '';
+  $('#game-log').innerHTML = '';
+  $('#pot-label').textContent = '';
+}
 function startSession(format, learnOn) {
+  resetGameState();
   G = {
     mode: gameMode, format, learnOn, sessionOver: false,
     players: [{ name: 'あなた', avatar: 'あ', stack: 10000, isHero: true, loose: 1, agg: 1 }]
@@ -1015,23 +1030,28 @@ function showHandResult(winners, desc, net) {
     return;
   }
   result.innerHTML = `
-    <div class="card center">
-      <div class="result-hero">
-        <div>${winners.includes(hero) ? 'あなたの勝ち' : esc(winners.map(w => w.name).join('・')) + ' の勝ち'}</div>
-        <div class="rh-num">${net >= 0 ? '+' : ''}${fmt(net)}</div>
-        <div class="note">${esc(desc)}</div>
+    <div class="modal-sheet" role="dialog" aria-modal="true">
+      <div class="modal-body">
+        <div class="card center">
+          <div class="result-hero">
+            <div>${winners.includes(hero) ? 'あなたの勝ち' : esc(winners.map(w => w.name).join('・')) + ' の勝ち'}</div>
+            <div class="rh-num">${net >= 0 ? '+' : ''}${fmt(net)}</div>
+            <div class="note">${esc(desc)}</div>
+          </div>
+        </div>
+        ${reviewHtml}
       </div>
-    </div>
-    ${reviewHtml}
-    ${heroBust || tourneyWin
-      ? `<button class="btn btn-primary" id="to-summary">総評を見る</button>`
-      : `<button class="btn btn-primary" id="next-hand">次のハンドへ</button>
-         <div style="height:10px"></div>
-         <button class="btn" id="to-summary">ここで終了して総評を見る</button>`}`;
+      <div class="modal-foot">
+        ${heroBust || tourneyWin
+          ? `<button class="btn btn-primary" id="to-summary">総評を見る</button>`
+          : `<button class="btn btn-primary" id="next-hand">次のハンドへ</button>
+             <button class="btn" id="to-summary">ここで終了して総評を見る</button>`}
+      </div>
+    </div>`;
   const next = $('#next-hand');
   if (next) next.addEventListener('click', () => { result.hidden = true; startHand(); });
   $('#to-summary').addEventListener('click', () => endSession(tourneyWin ? '優勝！' : heroBust ? '持ち点がなくなりました' : 'セッション終了'));
-  result.scrollTop = 0;
+  const mb = result.querySelector('.modal-body'); if (mb) mb.scrollTop = 0;
 }
 
 // 次ハンド自動開始の見張り（タイマーが止まっても進める）
@@ -1069,7 +1089,6 @@ function endSession(title) {
     rankLine = `<div class="result-hero"><div class="rh-num">${placement}位　${delta >= 0 ? '+' : ''}${delta}pt</div>
       <div class="note">${RANKS[after].name} ${st.points}pt${after > before ? '　ランクアップ！' : after < before ? '　ランクダウン…' : ''}</div></div>`;
   }
-  $('#game-table').hidden = true;
   const s = G.stats;
   const hero = G.players[0];
   const profit = hero.stack - s.startStack;
@@ -1098,6 +1117,8 @@ function endSession(title) {
   const result = $('#game-result');
   result.hidden = false;
   result.innerHTML = `
+    <div class="modal-sheet" role="dialog" aria-modal="true">
+    <div class="modal-body">
     <div class="card">
       <h2 class="sec center">${esc(title)}</h2>${rankLine}
       <div class="result-hero"><div class="rh-num">${profit >= 0 ? '+' : ''}${fmt(profit)}</div>
@@ -1118,11 +1139,14 @@ function endSession(title) {
       <ul class="tight">${points.slice(0, 3).map(p => `<li>${esc(p)}</li>`).join('')}</ul>
       <p class="note">※ 簡易モデルによる目安の評価です。ソルバーの厳密なGTO解ではありません。</p>
     </div>
-    <button class="btn btn-primary" id="again-session">もう一度対戦する</button>
-    <div style="height:10px"></div>
-    <button class="btn" id="back-home">ホームに戻る</button>`;
-  $('#again-session').addEventListener('click', renderGameSetup);
-  $('#back-home').addEventListener('click', () => showTab('home'));
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" id="again-session">もう一度対戦する</button>
+      <button class="btn" id="back-home">ホームに戻る</button>
+    </div>
+    </div>`;
+  $('#again-session').addEventListener('click', () => { resetGameState(); renderGameSetup(); });
+  $('#back-home').addEventListener('click', () => { resetGameState(); showTab('home'); });
 }
 
 // ---------- ボット ----------
@@ -1367,7 +1391,7 @@ function renderGame() {
   const gmLearn = $('#gm-learn');
   if (gmLearn) gmLearn.addEventListener('click', () => { G.learnOn = !G.learnOn; renderGame(); });
   const gmHome = $('#gm-home');
-  if (gmHome) gmHome.addEventListener('click', () => { clearTimeout(G.timer); showTab('home'); });
+  if (gmHome) gmHome.addEventListener('click', () => { resetGameState(); showTab('home'); });
   $('#pot-label').textContent = totalPot() > 0 ? 'ポット ' + fmt(totalPot()) : '';
   $('#street-label').textContent = G.handOver ? '' : streetName();
   // ボードは差分だけ更新（既存カードを描き直すと変わったように見えるため）
