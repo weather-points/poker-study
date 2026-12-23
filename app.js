@@ -72,12 +72,13 @@ function showTab(tab) {
   $('#view-home').hidden = tab !== 'home';
   $('#view-study').hidden = tab !== 'study';
   $('#view-records').hidden = tab !== 'records';
-  const isGame = tab === 'training' || tab === 'play';
-  $('#view-game').hidden = !isGame;
+  $('#view-training').hidden = tab !== 'training';
+  $('#view-game').hidden = tab !== 'play';
   if (tab === 'home') renderHome();
   if (tab === 'study') renderStudy();
   if (tab === 'records') renderRecords();
-  if (isGame) enterGameMode(tab);
+  if (tab === 'training') { resetGameState(); enterTraining(); }
+  if (tab === 'play') enterGameMode(tab);
   document.querySelectorAll('.view,#study-body,#records-body,#game-setup,#view-home').forEach(v => { v.scrollTop = 0; });
   window.scrollTo(0, 0);
 }
@@ -130,7 +131,10 @@ function renderHome() {
   const drillAcc = totalQ ? totalC / totalQ : 0;
   const understand = Math.round(lessonsDone.length / 5 * 40 + drillAcc * 60 * Math.min(1, totalQ / 50));
   const allDec = reviews.flatMap(r => r.decisions || []);
-  const judge = allDec.length ? Math.round(allDec.reduce((a, d) => a + (d.grade === '○' ? 1 : d.grade === '△' ? 0.5 : 0), 0) / allDec.length * 100) : 0;
+  const scen = store.get('scenarioStats', { total: 0, ok: 0, mid: 0, ng: 0 });
+  const judgeN = allDec.length + (scen.total || 0);
+  const judgeScore = allDec.reduce((a, d) => a + (d.grade === '○' ? 1 : d.grade === '△' ? 0.5 : 0), 0) + (scen.ok || 0) + (scen.mid || 0) * 0.5;
+  const judge = judgeN ? Math.round(judgeScore / judgeN * 100) : 0;
   const wins = results.filter(r => r.net > 0).length;
   const profit = results.reduce((a, r) => a + r.net, 0);
   const battle = results.length ? Math.round(Math.min(100, Math.max(0, wins / results.length * 120 + Math.max(-20, Math.min(20, profit / 500))))) : 0;
@@ -144,7 +148,7 @@ function renderHome() {
         <div class="note">${results.length}ハンド・収支 ${profit >= 0 ? '+' : ''}${fmt(profit)}・勝ちハンド率 ${results.length ? Math.round(wins / results.length * 100) + '%' : '—'}</div></div>
       </div>
       ${bar('理解度', understand, `レッスン${lessonsDone.length}/5・ドリル正答率${totalQ ? Math.round(drillAcc * 100) + '%' : '—'}（${totalQ}問）`)}
-      ${bar('判断力', judge, allDec.length ? `○△×評価 ${allDec.length}判断の平均` : 'トレーニングで判断すると測れる')}
+      ${bar('判断力', judge, judgeN ? `○△×評価 ${judgeN}判断の平均（場面切り抜き${scen.total || 0}問含む）` : '練習の場面切り抜きで判断すると測れる')}
       ${bar('実戦力', battle, results.length ? '勝ちハンド率と収支から算出' : '対戦すると測れる')}
     </div>`;
   const rst = rankState();
@@ -1128,7 +1132,7 @@ function endSession(title) {
   if (pfr < vpip * 0.5 && s.vpip >= 5) points.push('コール参加が多くレイズが少なめです。入るならレイズで主導権を取る意識を。');
   if (aggression < 0.8 && s.calls >= 5) points.push('受け身寄りです。強い手とドローではベット／レイズで圧力をかけましょう。');
   if (callRate > 0.55 && s.facingBet >= 8) points.push('ベットへのコールが多めです。必要勝率と推定勝率を比べて、合わない場面は降りましょう。');
-  if (mistakes.length >= 3) points.push(`大きなミス（×評価）が${mistakes.length}回ありました。トレーニングモードで必要勝率表示を見ながら復習しましょう。`);
+  if (mistakes.length >= 3) points.push(`大きなミス（×評価）が${mistakes.length}回ありました。練習の場面切り抜きで必要勝率を計算しながら復習しましょう。`);
   if (!points.length) points.push('大きな崩れはありません。この調子で、迷ったハンドを振り返り履歴で見直しましょう。');
   if (!G.bankrollApplied) {
     G.bankrollApplied = true;
@@ -1473,6 +1477,174 @@ function renderGame() {
   }
 }
 
+
+// ---------- 練習（場面切り抜き） ----------
+let T = null; // {types:[], idx, sc, answered, results:[]}
+function scenarioStats() {
+  return store.get('scenarioStats', { total: 0, ok: 0, mid: 0, ng: 0, byType: {} });
+}
+function enterTraining() {
+  if (!T) startScenarioSession();
+  else renderScenario();
+}
+function startScenarioSession() {
+  const ids = C.SCENARIO_TYPES.map(t => t.id);
+  const types = C.shuffle(ids.concat(C.shuffle(ids).slice(0, 3)));
+  T = { types, idx: 0, sc: null, answered: null, results: [] };
+  nextScenario();
+}
+function nextScenario() {
+  T.sc = C.genScenario(T.types[T.idx]);
+  T.answered = null;
+  renderScenario();
+}
+function quitTraining() {
+  T = null;
+  const st = scenarioStats();
+  $('#training-body').innerHTML = `
+    <div class="card">
+      <h2 class="sec">練習（場面切り抜き）</h2>
+      <p>対戦ではなく、判断が分かれる場面だけを1問ずつ切り抜いて出題します。選んだ瞬間に○△×評価と、必要勝率・推定勝率・アウツ・レンジ判定の解説が出ます。1セッション10問です。</p>
+      ${st.total ? `<div class="record-row"><span>通算</span><b>${st.total}問</b><span class="sub">○${st.ok}・△${st.mid}・×${st.ng}</span></div>` : ''}
+      <button class="btn btn-primary" id="scen-start" style="width:100%">10問スタート</button>
+      <p class="note" style="margin-top:10px">※ 評価は簡易モデルの目安です。ソルバーの厳密なGTO解ではありません。</p>
+    </div>`;
+  $('#scen-start').addEventListener('click', startScenarioSession);
+}
+function renderScenario() {
+  const sc = T.sc, m = sc.metrics;
+  const boardHtml = [0, 1, 2, 3, 4].map(i => cardHtml(sc.board[i])).join('');
+  const villainAvatar = { 'タロウ': 'tarou', 'ハナ': 'hana', 'ゴロー': 'goro', 'ミキ': 'miki', 'シン': 'shin' }[sc.villain];
+  const choiceBtn = c => {
+    const cls = c.action === 'fold' ? 'scen-fold' : (c.action === 'call' || c.action === 'check') ? 'scen-call' : 'scen-raise';
+    let mark = '';
+    if (T.answered) {
+      const g = C.gradeScenario(sc, c.id).grade;
+      mark = `<span class="scen-mark">${gradeBadge(g)}</span>`;
+    }
+    return `<button class="scen-choice ${cls} ${T.answered && T.answered.choiceId === c.id ? 'chosen' : ''}" data-choice="${c.id}" ${T.answered ? 'disabled' : ''}>
+      ${mark}<span class="scen-choice-label">${esc(c.label)}</span>${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</button>`;
+  };
+  let answerHtml = '';
+  if (T.answered) {
+    const a = T.answered;
+    answerHtml = `
+    <div class="card scen-answer" id="scen-answer">
+      <div class="scen-answer-head">${gradeBadge(a.grade)}<div>
+        <div class="rt">${a.grade === '○' ? 'いい判断' : a.grade === '△' ? '許容範囲（目安では次点）' : '見直したい判断'}</div>
+        <div class="ro">目安の最適解：${esc(a.optimal)}</div></div></div>
+      <div class="learn-grid">
+        <div class="learn-item"><div class="lv">${sc.toCall > 0 ? pct(m.reqEq) : '—'}</div><div class="ll">必要勝率</div></div>
+        <div class="learn-item"><div class="lv">${pct(m.estEq)}</div><div class="ll">推定勝率</div></div>
+        <div class="learn-item"><div class="lv">${m.outs}枚</div><div class="ll">アウツ</div></div>
+        <div class="learn-item"><div class="lv">${m.inRange ? 'レンジ内' : 'レンジ外'}</div><div class="ll">レンジ判定</div></div>
+      </div>
+      <p class="scen-reason">${esc(a.reason)}</p>
+      <p class="note">※ レンジ表・必要勝率・推定勝率による簡易モデルの目安です。ソルバーの厳密なGTO解ではありません。</p>
+      <button class="btn btn-primary" id="scen-next" style="width:100%">${T.idx >= 9 ? '結果を見る' : '次の問題へ'}</button>
+    </div>`;
+  }
+  $('#training-body').innerHTML = `
+    <div class="scen-head">
+      <span class="game-menu-wrap"><button id="scen-menu-btn" aria-label="メニュー">⋮</button>
+        <span class="game-menu" id="scen-menu" hidden>
+          <button id="scen-quit">途中でやめる</button>
+          <button id="scen-home">ホームに戻る</button>
+        </span></span>
+      <span class="scen-title">練習・場面切り抜き</span>
+      <span class="scen-count">${T.idx + 1} / 10問</span>
+    </div>
+    <div class="scen-progress"><div style="width:${(T.idx + (T.answered ? 1 : 0)) * 10}%"></div></div>
+    <div class="card scen-history">
+      <span class="scen-type">${esc(sc.typeName)}</span><span class="scen-street">${esc(sc.streetLabel)}</span>
+      <p>${esc(sc.history)}</p>
+    </div>
+    <div class="scen-table">
+      <div class="scen-villain">
+        <div class="avatar"><img src="${window.ASSETS[villainAvatar]}" alt=""></div>
+        <div class="sname">${esc(sc.villain)}</div>
+        ${sc.toCall > 0 ? `<div class="sbet">ベット ${fmt(sc.toCall)}</div>` : ''}
+      </div>
+      <div class="scen-board-area">
+        <div class="scen-pot">ポット ${fmt(sc.pot)}${sc.toCall > 0 ? `・コール ${fmt(sc.toCall)}` : ''}</div>
+        <div class="scen-board">${boardHtml}</div>
+      </div>
+      <div class="scen-hero">
+        <div class="scen-hero-cards">${sc.hole.map(c => cardHtml(c)).join('')}</div>
+        <div class="scen-hero-meta">
+          <div class="hm-name">あなた（${sc.position}）</div>
+          <div class="hm-stack">${fmt(sc.stack)}<small>（${sc.stackBB}BB）</small></div>
+          <div class="hm-hand">${m.holeClass}${m.made ? '・現在 ' + m.made : ''}</div>
+        </div>
+      </div>
+    </div>
+    <div class="scen-choices">${sc.choices.map(choiceBtn).join('')}</div>
+    ${answerHtml}`;
+  $('#scen-menu-btn').addEventListener('click', () => { $('#scen-menu').hidden = !$('#scen-menu').hidden; });
+  $('#scen-quit').addEventListener('click', quitTraining);
+  $('#scen-home').addEventListener('click', () => { T = null; showTab('home'); });
+  $$('#training-body [data-choice]').forEach(b => b.addEventListener('click', () => answerScenario(b.dataset.choice)));
+  const next = $('#scen-next');
+  if (next) next.addEventListener('click', () => {
+    if (T.idx >= 9) finishScenarioSession();
+    else { T.idx++; nextScenario(); $('#view-training').scrollTop = 0; }
+  });
+  if (T.answered) {
+    const el = $('#scen-answer');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+function answerScenario(choiceId) {
+  if (T.answered) return;
+  const sc = T.sc;
+  const graded = C.gradeScenario(sc, choiceId);
+  T.answered = { choiceId, ...graded };
+  T.results.push({ type: sc.type, typeName: sc.typeName, grade: graded.grade });
+  // 成績は回答のたびに即保存（途中で閉じても残る）
+  const st = scenarioStats();
+  st.total++;
+  if (graded.grade === '○') st.ok++; else if (graded.grade === '△') st.mid++; else st.ng++;
+  const bt = st.byType[sc.type] || { n: 0, score: 0 };
+  bt.n++; bt.score += graded.grade === '○' ? 1 : graded.grade === '△' ? 0.5 : 0;
+  st.byType[sc.type] = bt;
+  store.set('scenarioStats', st);
+  renderScenario();
+}
+function finishScenarioSession() {
+  const res = T.results;
+  const ok = res.filter(r => r.grade === '○').length;
+  const mid = res.filter(r => r.grade === '△').length;
+  const ng = res.filter(r => r.grade === '×').length;
+  const byType = {};
+  res.forEach(r => {
+    const b = byType[r.typeName] || { n: 0, score: 0 };
+    b.n++; b.score += r.grade === '○' ? 1 : r.grade === '△' ? 0.5 : 0;
+    byType[r.typeName] = b;
+  });
+  const weak = Object.entries(byType).filter(([, b]) => b.score / b.n < 1)
+    .sort((a, b) => a[1].score / a[1].n - b[1].score / b[1].n);
+  const sessions = store.get('scenarioSessions', []);
+  sessions.push({ at: nowStr(), ok, mid, ng });
+  store.set('scenarioSessions', sessions.slice(-50));
+  T = null;
+  $('#training-body').innerHTML = `
+    <div class="card center">
+      <h2 class="sec">10問おわり</h2>
+      <div class="result-hero"><div class="rh-num">○ ${ok} / 10</div>
+      <div class="note">○${ok}・△${mid}・×${ng}（○率 ${ok * 10}%）</div></div>
+      ${weak.length ? `<h3 class="sec" style="text-align:left">弱かった場面</h3>` +
+        weak.map(([name, b]) => `<div class="record-row"><span>${esc(name)}</span><b>${b.n}問中スコア${b.score}</b></div>`).join('') +
+        `<p class="note" style="text-align:left">次はこの場面タイプで、必要勝率と推定勝率の差を先に計算してから選んでみよう。</p>`
+        : '<p>全問○。この調子でプレイ／ランク戦でも同じ判断を。</p>'}
+      <button class="btn btn-primary" id="scen-again" style="width:100%;margin-top:12px">もう10問やる</button>
+      <button class="btn" id="scen-back-home" style="width:100%;margin-top:8px">ホームに戻る</button>
+      <p class="note" style="margin-top:10px">成績はホームの「判断力」に反映されています。</p>
+    </div>`;
+  $('#scen-again').addEventListener('click', startScenarioSession);
+  $('#scen-back-home').addEventListener('click', () => showTab('home'));
+  $('#view-training').scrollTop = 0;
+}
+
 // ---------- 記録 ----------
 function renderRecords() {
   const drills = store.get('drills', []);
@@ -1502,7 +1674,15 @@ function renderRecords() {
         <b>${s.profit >= 0 ? '+' : ''}${fmt(s.profit)}</b><span class="sub">${esc(s.at)}</span></div>`).join('')}
     </div>
     <div class="card">
-      <h2 class="sec">振り返り履歴（トレーニング）</h2>
+      <h2 class="sec">練習の記録（場面切り抜き）</h2>
+      ${(() => { const st = store.get('scenarioStats', { total: 0, ok: 0, mid: 0, ng: 0, byType: {} });
+        if (!st.total) return '<p class="note">まだ記録がありません。練習タブで場面切り抜きに答えると、ここに残ります。</p>';
+        const rows = C.SCENARIO_TYPES.map(t => { const b = (st.byType || {})[t.id];
+          return b ? `<div class="record-row"><span>${t.name}</span><b>${Math.round(b.score / b.n * 100)}点</b><span class="sub">${b.n}問</span></div>` : ''; }).join('');
+        return `<div class="record-row"><span>通算</span><b>${st.total}問</b><span class="sub">○${st.ok}・△${st.mid}・×${st.ng}</span></div>` + rows; })()}
+    </div>
+    <div class="card">
+      <h2 class="sec">振り返り履歴（旧トレーニング対戦）</h2>
       ${reviews.length ? reviews.slice(0, 10).map(r => `
         <div class="record-row"><span>${esc(r.hole)}${r.board ? ' ／ ' + esc(r.board) : ''}</span>
         <b>${r.net >= 0 ? '+' : ''}${fmt(r.net)}</b><span class="sub">${esc(r.at)}</span></div>
@@ -1510,7 +1690,7 @@ function renderRecords() {
           <div class="rt">${esc(d.streetLabel)}・${esc(d.position)} ${esc(d.holeClass)} → ${esc(d.actionLabel)}</div>
           <div class="ro">目安の最適解：${esc(d.optimal)}</div>
           <div class="rd">${esc(d.reason)}</div></div></div>`).join('')}`).join('')
-        : '<p class="note">まだ振り返りがありません。トレーニングモードで対戦すると、ここに残ります。</p>'}
+        : '<p class="note">旧形式の振り返りはありません。</p>'}
     </div>
     <div class="card">
       <h2 class="sec">データ</h2>

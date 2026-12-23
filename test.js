@@ -81,5 +81,22 @@ for (const cat of C.DRILL_CATEGORIES) {
   ok(valid, 'ドリル生成妥当: ' + cat.name);
 }
 
+// 場面切り抜き生成の妥当性（各タイプ100問）
+for (const t of C.SCENARIO_TYPES) {
+  let valid = true;
+  for (let i = 0; i < 100; i++) {
+    const sc = C.genScenario(t.id, rng);
+    if (sc.choices.length !== 3) valid = false;
+    if (!sc.history || !sc.position || !sc.metrics.holeClass) valid = false;
+    const all = sc.hole.concat(sc.board).map(c => c.r * 4 + c.s);
+    if (new Set(all).size !== all.length) valid = false;
+    const grades = sc.choices.map(c => C.gradeScenario(sc, c.id));
+    if (grades.some(g => !['○','△','×'].includes(g.grade) || !g.optimal || !g.reason)) valid = false;
+    if (/NaN|undefined/.test(JSON.stringify(sc.metrics))) valid = false;
+  }
+  ok(valid, '場面生成妥当: ' + t.name);
+}
+ok(C.SCENARIO_TYPES.length >= 6, '場面タイプ6種以上');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

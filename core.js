@@ -449,12 +449,217 @@ const DRILL_CATEGORIES = [
   { id: 'gto', name: 'GTO基礎' }
 ];
 
+// ---------- 場面切り抜きトレーニング ----------
+// 1場面だけ切り抜いて判断させる。評価はレンジ表・必要勝率・推定勝率による目安。
+const SCENARIO_TYPES = [
+  { id: 'open', name: 'オープン判断' },
+  { id: 'vs_raise', name: 'レイズへの対応' },
+  { id: 'cbet', name: 'フロップのベット判断' },
+  { id: 'draw_call', name: 'ドローのコール判断' },
+  { id: 'turn_value', name: 'ターンのバリュー判断' },
+  { id: 'river_catch', name: 'リバーのブラフキャッチ' },
+  { id: 'pushfold', name: 'ショートのプッシュ判断' }
+];
+const SCEN_BB = 100;
+function scenDraw(rng, n, exclude) {
+  const used = new Set((exclude || []).map(c => c.r * 4 + c.s));
+  const rest = shuffle(newDeck().filter(c => !used.has(c.r * 4 + c.s)), rng);
+  return rest.slice(0, n);
+}
+function scenBase(type, rng) {
+  const t = SCENARIO_TYPES.find(x => x.id === type);
+  return { type, typeName: t.name, bb: SCEN_BB, board: [], toCall: 0, pot: 150,
+    stackBB: pick(rng, [60, 80, 100, 100, 120]), choices: [], history: '', street: 'preflop',
+    streetLabel: 'プリフロップ', villain: pick(rng, ['タロウ', 'ハナ', 'ゴロー', 'ミキ', 'シン']) };
+}
+function scenMetrics(sc) {
+  const cls = handClass(sc.hole[0], sc.hole[1]);
+  const outsInfo = estimateOuts(sc.hole, sc.board);
+  let estEq = estimateEquity(sc.hole, sc.board, 1, 350);
+  // 相手のアクション（レイズ／ベット）がある場面は相手レンジが絞れている分を割り引く
+  if (sc.toCall > 0) estEq = Math.max(0.02, estEq - (sc.street === 'preflop' ? 0.12 : 0.12));
+  sc.metrics = {
+    holeClass: cls,
+    reqEq: requiredEquity(sc.pot, sc.toCall),
+    estEq, outs: outsInfo.outs, outsNotes: outsInfo.notes,
+    inRange: (OPEN_RANGE_SETS[sc.position] || OPEN_RANGE_SETS.BTN).has(cls),
+    made: sc.board.length >= 3 ? CATEGORY_NAMES[categoryOf(sc.hole.concat(sc.board))] : ''
+  };
+  return sc;
+}
+function genScenario(type, rng) {
+  rng = rng || Math.random;
+  if (!SCENARIO_TYPES.some(t => t.id === type)) type = pick(rng, SCENARIO_TYPES).id;
+  const sc = scenBase(type, rng);
+  const positions = ['UTG', 'MP', 'CO', 'BTN', 'SB'];
+  if (type === 'open') {
+    sc.position = pick(rng, positions);
+    sc.hole = scenDraw(rng, 2);
+    sc.history = `6人卓・${sc.stackBB}BB持ち。前は全員フォールド、あなたの番です。`;
+    sc.choices = [
+      { id: 'fold', label: 'フォールド', sub: '', action: 'fold', amount: 0 },
+      { id: 'raise25', label: 'レイズ', sub: '2.5BB・250', action: 'raise', amount: 250 },
+      { id: 'raise4', label: 'レイズ', sub: '4BB・400', action: 'raise', amount: 400 }
+    ];
+  } else if (type === 'vs_raise') {
+    sc.position = pick(rng, ['MP', 'CO', 'BTN', 'SB', 'BB']);
+    const raiser = sc.position === 'BB' ? pick(rng, ['UTG', 'MP', 'CO', 'BTN']) : 'UTG';
+    sc.hole = scenDraw(rng, 2);
+    sc.pot = 400; sc.toCall = sc.position === 'BB' ? 150 : sc.position === 'SB' ? 200 : 250;
+    sc.history = `${raiser}が2.5BB（250）にオープン。他は全員フォールド、あなた（${sc.position}）の番です。`;
+    sc.choices = [
+      { id: 'fold', label: 'フォールド', sub: '', action: 'fold', amount: 0 },
+      { id: 'call', label: 'コール', sub: String(sc.toCall), action: 'call', amount: sc.toCall },
+      { id: 'threebet', label: '3ベット', sub: '750', action: 'raise', amount: 750 }
+    ];
+  } else if (type === 'pushfold') {
+    sc.position = pick(rng, positions);
+    sc.stackBB = pick(rng, [5, 7, 8, 10, 12, 15]);
+    sc.hole = scenDraw(rng, 2);
+    sc.history = `トーナメント・残り${sc.stackBB}BB。前は全員フォールド、あなたの番です。`;
+    sc.choices = [
+      { id: 'fold', label: 'フォールド', sub: '', action: 'fold', amount: 0 },
+      { id: 'minraise', label: 'ミニレイズ', sub: '2BB・200', action: 'raise', amount: 200 },
+      { id: 'push', label: 'オールイン', sub: `${sc.stackBB}BB・${sc.stackBB * 100}`, action: 'allin', amount: sc.stackBB * 100 }
+    ];
+  } else {
+    // ポストフロップ系
+    sc.position = pick(rng, ['BTN', 'CO', 'BB']);
+    const boardN = type === 'cbet' ? 3 : type === 'draw_call' ? pick(rng, [3, 4]) : type === 'turn_value' ? 4 : 5;
+    sc.street = boardN === 3 ? 'flop' : boardN === 4 ? 'turn' : 'river';
+    sc.streetLabel = boardN === 3 ? 'フロップ' : boardN === 4 ? 'ターン' : 'リバー';
+    for (let tries = 0; tries < 60; tries++) {
+      const cards = scenDraw(rng, 2 + boardN);
+      sc.hole = cards.slice(0, 2); sc.board = cards.slice(2);
+      const cat = categoryOf(sc.hole.concat(sc.board));
+      const outs = estimateOuts(sc.hole, sc.board).outs;
+      if (type === 'draw_call' && !(outs >= 4 && cat <= 1)) continue;
+      const holePairsBoard = sc.hole[0].r === sc.hole[1].r || sc.hole.some(h => sc.board.some(b => b.r === h.r));
+      if (type === 'river_catch' && !((cat === 1 || cat === 2) && holePairsBoard)) continue;
+      if (type === 'turn_value' && cat === 0 && outs < 6 && tries < 40) continue;
+      break;
+    }
+    if (type === 'cbet') {
+      sc.pot = pick(rng, [550, 600, 750]);
+      sc.history = `プリフロップであなたがオープンし、${sc.villain}（BB）がコール。フロップで相手はチェック、あなたの番です。`;
+      sc.choices = [
+        { id: 'check', label: 'チェック', sub: '', action: 'check', amount: 0 },
+        { id: 'bet33', label: 'ベット', sub: `ポット33%・${Math.round(sc.pot / 3 / 25) * 25}`, action: 'bet', amount: Math.round(sc.pot / 3 / 25) * 25 },
+        { id: 'bet75', label: 'ベット', sub: `ポット75%・${Math.round(sc.pot * 0.75 / 25) * 25}`, action: 'bet', amount: Math.round(sc.pot * 0.75 / 25) * 25 }
+      ];
+    } else if (type === 'draw_call' || type === 'river_catch') {
+      const potBefore = pick(rng, [600, 900, 1200, 1600]);
+      const frac = pick(rng, [0.33, 0.5, 0.75, 1.0]);
+      const bet = Math.round(potBefore * frac / 25) * 25;
+      sc.pot = potBefore + bet; sc.toCall = bet;
+      sc.history = type === 'draw_call'
+        ? `ポット${potBefore}。${sc.villain}が${bet}（ポットの${Math.round(frac * 100)}%）をベット、あなたの番です。`
+        : `リバー、ポット${potBefore}。${sc.villain}が${bet}（ポットの${Math.round(frac * 100)}%）をベット、あなたの番です。`;
+      sc.choices = [
+        { id: 'fold', label: 'フォールド', sub: '', action: 'fold', amount: 0 },
+        { id: 'call', label: 'コール', sub: String(bet), action: 'call', amount: bet },
+        { id: 'raise', label: 'レイズ', sub: String(bet * 3), action: 'raise', amount: bet * 3 }
+      ];
+    } else { // turn_value
+      sc.pot = pick(rng, [900, 1200, 1600]);
+      sc.history = `ターン、ポット${sc.pot}。${sc.villain}はチェック、あなたの番です。`;
+      sc.choices = [
+        { id: 'check', label: 'チェック', sub: '', action: 'check', amount: 0 },
+        { id: 'bet50', label: 'ベット', sub: `ポット50%・${sc.pot / 2}`, action: 'bet', amount: sc.pot / 2 },
+        { id: 'bet100', label: 'ベット', sub: `ポット100%・${sc.pot}`, action: 'bet', amount: sc.pot }
+      ];
+    }
+  }
+  sc.stack = sc.stackBB * SCEN_BB;
+  return scenMetrics(sc);
+}
+// 選択肢ごとの評価。戻り値 {grade, optimal, reason}
+function gradeScenario(sc, choiceId) {
+  const m = sc.metrics;
+  const pctS = x => Math.round(x * 100) + '%';
+  const premium = ['AA', 'KK', 'QQ', 'JJ', 'AKs', 'AKo'].includes(m.holeClass);
+  let grades = {}, optimal = '', reason = '';
+  if (sc.type === 'open') {
+    if (m.inRange) {
+      grades = { fold: premium ? '×' : '△', raise25: '○', raise4: '△' };
+      optimal = 'レイズ 2.5BB';
+      reason = `${m.holeClass}は${sc.position}の目安オープンレンジ（約${Math.round(rangePercent(OPEN_RANGE_SETS[sc.position]))}%）内。標準サイズ2.5BBで開くのが基本で、4BBは大きくしすぎです。`;
+    } else {
+      const near = ['BTN', 'SB', 'CO'].includes(sc.position) && preflopStrength(sc.hole) >= 0.46;
+      grades = { fold: '○', raise25: near ? '△' : '×', raise4: '×' };
+      optimal = 'フォールド';
+      reason = `${m.holeClass}は${sc.position}の目安オープンレンジ（約${Math.round(rangePercent(OPEN_RANGE_SETS[sc.position]))}%）外。後ろのポジションほど広く開けますが、ここは降りるのが基本です。`;
+    }
+  } else if (sc.type === 'pushfold') {
+    const inPush = pushRange(sc.position, sc.stackBB).has(m.holeClass);
+    grades = inPush ? { fold: '×', minraise: '△', push: '○' } : { fold: '○', minraise: '×', push: '×' };
+    optimal = inPush ? 'オールイン' : 'フォールド';
+    reason = `${sc.stackBB}BB・${sc.position}の目安プッシュレンジに${m.holeClass}は${inPush ? '入ります。浅いスタックではミニレイズより、フォールドエクイティ込みのオールインが基本です' : '入りません。浅くても無理な手では押さず、次の好機を待ちます'}（ICMが強い場面ではさらに締めます）。`;
+  } else if (sc.type === 'vs_raise') {
+    const margin = m.estEq - m.reqEq;
+    if (premium) {
+      grades = { fold: '×', call: '△', threebet: '○' };
+      optimal = '3ベット 750';
+      reason = `${m.holeClass}はプレミアム。コールで安く見せるより3ベットでポットを大きくし、主導権を取るのが基本です。`;
+    } else if (m.inRange && margin >= -0.04) {
+      grades = { fold: '△', call: '○', threebet: '△' };
+      optimal = 'コール';
+      reason = `必要勝率${pctS(m.reqEq)}に対し推定勝率は約${pctS(m.estEq)}（相手のオープンレンジ分を割り引き済み）。${m.holeClass}は${sc.position}のレンジ内で、コールしてフロップを見るのが目安です。`;
+    } else if (margin <= -0.1 || !m.inRange) {
+      grades = { fold: '○', call: '×', threebet: '△' };
+      optimal = 'フォールド';
+      reason = `必要勝率${pctS(m.reqEq)}に対し推定勝率は約${pctS(m.estEq)}。${m.holeClass}は相手のオープンに対して分が悪く、降りるのが基本です（ブラフ3ベットは頻度を絞る前提の例外です）。`;
+    } else {
+      grades = { fold: '△', call: '△', threebet: '△' };
+      optimal = 'コール／フォールドどちらも許容';
+      reason = `必要勝率${pctS(m.reqEq)}と推定勝率約${pctS(m.estEq)}が近く、相手の傾向で判断が分かれる場面です。`;
+    }
+  } else if (sc.toCall > 0) { // draw_call / river_catch
+    const margin = m.estEq - m.reqEq;
+    const outsText = m.outs ? `アウツ約${m.outs}枚（${m.outsNotes.join('、')}）。` : '';
+    if (margin >= 0.045) {
+      grades = { fold: '×', call: '○', raise: m.estEq >= 0.62 ? '○' : '△' };
+      optimal = 'コール';
+      reason = `必要勝率${pctS(m.reqEq)}に対し推定勝率は約${pctS(m.estEq)}。${outsText}オッズが合っているのでコールが目安です。`;
+    } else if (margin <= -0.045) {
+      grades = { fold: '○', call: m.outs >= 8 && margin >= -0.13 ? '△' : '×', raise: '△' };
+      optimal = 'フォールド';
+      reason = `必要勝率${pctS(m.reqEq)}に対し推定勝率は約${pctS(m.estEq)}。${outsText}オッズが合わず、降りるのが目安です${m.outs >= 8 ? '（インプライドオッズが大きい場面ならコールも候補）' : ''}。`;
+    } else {
+      grades = { fold: '△', call: '△', raise: '△' };
+      optimal = 'コール／フォールドどちらも許容';
+      reason = `必要勝率${pctS(m.reqEq)}と推定勝率約${pctS(m.estEq)}が近く、相手のブラフ頻度の読みで分かれる場面です。${outsText}`;
+    }
+  } else { // cbet / turn_value
+    const ids = sc.choices.map(c => c.id);
+    const small = ids[1], big = ids[2];
+    if (m.estEq >= 0.66) {
+      grades = { check: '△', [small]: '○', [big]: '○' };
+      optimal = 'ベット（バリュー）';
+      reason = `現在の役は${m.made}、推定勝率は約${pctS(m.estEq)}。強い手はベットして価値を取るのが基本です。サイズは相手のコールレンジ次第でどちらも候補です。`;
+    } else if (m.outs >= 8) {
+      grades = { check: '△', [small]: '○', [big]: '△' };
+      optimal = '小さいベット（セミブラフ）／チェック';
+      reason = `アウツ約${m.outs}枚（${m.outsNotes.join('、')}）のドロー。セミブラフのベットで相手を降ろす価値も、無料で次のカードを見るチェックも候補です。`;
+    } else if (m.estEq <= 0.34) {
+      grades = { check: '○', [small]: '△', [big]: '△' };
+      optimal = 'チェック';
+      reason = `現在の役は${m.made}、推定勝率は約${pctS(m.estEq)}。弱い手のベットはブラフとして頻度を絞るのが目安で、基本はチェックです。`;
+    } else {
+      grades = { check: '○', [small]: '△', [big]: '△' };
+      optimal = 'チェック寄り（小さいベットも可）';
+      reason = `現在の役は${m.made}、推定勝率は約${pctS(m.estEq)}。中程度の強さはポットを膨らませすぎないのが目安です。`;
+    }
+  }
+  return { grade: grades[choiceId] || '△', optimal, reason };
+}
+
 const api = {
   RANKS, SUITS, card, cardStr, newDeck, shuffle, handClass,
   CATEGORY_NAMES, evaluate5, evaluate, compareScore, categoryOf,
   expandRange, rangePercent, OPEN_RANGES, OPEN_RANGE_SETS, pushRange,
   requiredEquity, outsToEquity, estimateOuts, estimateEquity, preflopStrength,
-  gradeDecision, genDrill, DRILL_CATEGORIES
+  gradeDecision, genDrill, DRILL_CATEGORIES, SCENARIO_TYPES, genScenario, gradeScenario
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 global.PokerCore = api;
