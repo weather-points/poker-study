@@ -98,5 +98,29 @@ for (const t of C.SCENARIO_TYPES) {
 }
 ok(C.SCENARIO_TYPES.length >= 6, '場面タイプ6種以上');
 
+// 出題条件（形式×ストリート）
+for (const street of ['preflop', 'flop', 'turn', 'river']) {
+  const pool = C.scenarioTypesFor('mix', street);
+  ok(pool.length >= 2 && pool.every(id => C.SCENARIO_TYPES.find(t => t.id === id).street === street),
+    'ストリート絞り込み: ' + street + ' (' + pool.join(',') + ')');
+}
+ok(!C.scenarioTypesFor('ring', 'mix').includes('pushfold'), 'リングではプッシュ判断が出ない');
+ok(C.scenarioTypesFor('tourney', 'preflop').includes('pushfold'), 'トナメ・プリフロではプッシュ判断が出る');
+for (const t of C.SCENARIO_TYPES) {
+  let ringOk = true, tourneyOk = true;
+  for (let i = 0; i < 30; i++) {
+    const r = C.genScenario(t.id, rng, { format: 'ring' });
+    if (r.format !== 'ring' || r.stackBB < 80 || !/リング/.test(r.history)) ringOk = false;
+    if (t.id !== 'pushfold' && r.type !== t.id) ringOk = false;
+    const tn = C.genScenario(t.id, rng, { format: 'tourney' });
+    if (tn.format !== 'tourney' || tn.stackBB > 60 || !/トーナメント/.test(tn.history)) tourneyOk = false;
+    if (tn.type !== t.id) tourneyOk = false;
+  }
+  ok(ringOk, 'リング文脈・深いスタック: ' + t.name);
+  ok(tourneyOk, 'トナメ文脈・浅めスタック: ' + t.name);
+}
+ok(/チップEV/.test(C.gradeScenario(C.genScenario('cbet', rng, { format: 'ring' }), 'check').reason), 'リング解説はEV寄り');
+ok(/ICM/.test(C.gradeScenario(C.genScenario('cbet', rng, { format: 'tourney' }), 'check').reason), 'トナメ解説はICM寄り');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -1479,37 +1479,83 @@ function renderGame() {
 
 
 // ---------- 練習（場面切り抜き） ----------
-let T = null; // {types:[], idx, sc, answered, results:[]}
+let T = null; // {types:[], idx, sc, answered, results:[], format, street}
 function scenarioStats() {
   return store.get('scenarioStats', { total: 0, ok: 0, mid: 0, ng: 0, byType: {} });
 }
+const SCEN_FORMATS = [
+  { id: 'ring', label: 'リング', sub: '100BB前後・EV' },
+  { id: 'tourney', label: 'トナメ', sub: '浅め・ICM意識' },
+  { id: 'mix', label: 'ミックス', sub: '両方まぜる' }
+];
+const SCEN_STREETS = [
+  { id: 'preflop', label: 'プリフロップ' },
+  { id: 'flop', label: 'フロップ' },
+  { id: 'turn', label: 'ターン' },
+  { id: 'river', label: 'リバー' },
+  { id: 'mix', label: 'ミックス' }
+];
+function scenarioPrefs() {
+  const p = store.get('scenarioPrefs', { format: 'mix', street: 'mix' });
+  if (!SCEN_FORMATS.some(f => f.id === p.format)) p.format = 'mix';
+  if (!SCEN_STREETS.some(s => s.id === p.street)) p.street = 'mix';
+  return p;
+}
 function enterTraining() {
-  if (!T) startScenarioSession();
+  if (!T) renderScenarioSetup();
   else renderScenario();
 }
-function startScenarioSession() {
-  const ids = C.SCENARIO_TYPES.map(t => t.id);
-  const types = C.shuffle(ids.concat(C.shuffle(ids).slice(0, 3)));
-  T = { types, idx: 0, sc: null, answered: null, results: [] };
-  nextScenario();
-}
-function nextScenario() {
-  T.sc = C.genScenario(T.types[T.idx]);
-  T.answered = null;
-  renderScenario();
-}
-function quitTraining() {
+function renderScenarioSetup() {
   T = null;
+  const prefs = scenarioPrefs();
   const st = scenarioStats();
+  const optBtn = (group, o) => `<button class="scen-opt ${prefs[group] === o.id ? 'active' : ''}" data-scen-${group}="${o.id}">${o.label}${o.sub ? `<small>${o.sub}</small>` : ''}</button>`;
   $('#training-body').innerHTML = `
-    <div class="card">
+    <div class="card scen-setup">
       <h2 class="sec">練習（場面切り抜き）</h2>
       <p>対戦ではなく、判断が分かれる場面だけを1問ずつ切り抜いて出題します。選んだ瞬間に○△×評価と、必要勝率・推定勝率・アウツ・レンジ判定の解説が出ます。1セッション10問です。</p>
+      <div class="field"><label>形式</label>
+        <div class="scen-opt-grid scen-opt-grid-3">${SCEN_FORMATS.map(o => optBtn('format', o)).join('')}</div>
+      </div>
+      <div class="field"><label>ストリート</label>
+        <div class="scen-opt-grid scen-opt-grid-3">${SCEN_STREETS.map(o => optBtn('street', o)).join('')}</div>
+      </div>
       ${st.total ? `<div class="record-row"><span>通算</span><b>${st.total}問</b><span class="sub">○${st.ok}・△${st.mid}・×${st.ng}</span></div>` : ''}
       <button class="btn btn-primary" id="scen-start" style="width:100%">10問スタート</button>
       <p class="note" style="margin-top:10px">※ 評価は簡易モデルの目安です。ソルバーの厳密なGTO解ではありません。</p>
     </div>`;
-  $('#scen-start').addEventListener('click', startScenarioSession);
+  const bind = group => $$(`#training-body [data-scen-${group}]`).forEach(b => b.addEventListener('click', () => {
+    prefs[group] = b.dataset['scen' + group[0].toUpperCase() + group.slice(1)];
+    store.set('scenarioPrefs', prefs);
+    $$(`#training-body [data-scen-${group}]`).forEach(x => x.classList.toggle('active', x === b));
+  }));
+  bind('format'); bind('street');
+  $('#scen-start').addEventListener('click', () => startScenarioSession(prefs));
+  $('#view-training').scrollTop = 0;
+}
+function startScenarioSession(prefs) {
+  prefs = prefs || scenarioPrefs();
+  store.set('scenarioPrefs', prefs);
+  const pool = C.scenarioTypesFor(prefs.format, prefs.street);
+  // プールを繰り返しシャッフルして10問（同じタイプの連続は避ける）
+  const types = [];
+  while (types.length < 10) {
+    for (const id of C.shuffle(pool.slice())) {
+      if (types.length >= 10) break;
+      if (types[types.length - 1] === id && pool.length > 1) continue;
+      types.push(id);
+    }
+  }
+  T = { types, idx: 0, sc: null, answered: null, results: [], format: prefs.format, street: prefs.street };
+  nextScenario();
+}
+function nextScenario() {
+  T.sc = C.genScenario(T.types[T.idx], null, { format: T.format });
+  T.answered = null;
+  renderScenario();
+}
+function quitTraining() {
+  renderScenarioSetup();
 }
 function renderScenario() {
   const sc = T.sc, m = sc.metrics;
@@ -1548,15 +1594,15 @@ function renderScenario() {
     <div class="scen-head">
       <span class="game-menu-wrap"><button id="scen-menu-btn" aria-label="メニュー">⋮</button>
         <span class="game-menu" id="scen-menu" hidden>
-          <button id="scen-quit">途中でやめる</button>
+          <button id="scen-quit">条件を変える</button>
           <button id="scen-home">ホームに戻る</button>
         </span></span>
-      <span class="scen-title">練習・場面切り抜き</span>
+      <span class="scen-title">練習・${esc(SCEN_FORMATS.find(f => f.id === T.format).label)}／${esc(SCEN_STREETS.find(s => s.id === T.street).label)}</span>
       <span class="scen-count">${T.idx + 1} / 10問</span>
     </div>
     <div class="scen-progress"><div style="width:${(T.idx + (T.answered ? 1 : 0)) * 10}%"></div></div>
-    <div class="card scen-history">
-      <span class="scen-type">${esc(sc.typeName)}</span><span class="scen-street">${esc(sc.streetLabel)}</span>
+    <div class="card scen-history" data-scen-type="${sc.type}" data-scen-street="${sc.street}" data-scen-format="${sc.format}" data-scen-stackbb="${sc.stackBB}">
+      <span class="scen-type">${esc(sc.typeName)}</span><span class="scen-street">${esc(sc.formatLabel)}</span><span class="scen-street">${esc(sc.streetLabel)}</span>
       <p>${esc(sc.history)}</p>
     </div>
     <div class="scen-table">
@@ -1636,11 +1682,13 @@ function finishScenarioSession() {
         weak.map(([name, b]) => `<div class="record-row"><span>${esc(name)}</span><b>${b.n}問中スコア${b.score}</b></div>`).join('') +
         `<p class="note" style="text-align:left">次はこの場面タイプで、必要勝率と推定勝率の差を先に計算してから選んでみよう。</p>`
         : '<p>全問○。この調子でプレイ／ランク戦でも同じ判断を。</p>'}
-      <button class="btn btn-primary" id="scen-again" style="width:100%;margin-top:12px">もう10問やる</button>
+      <button class="btn btn-primary" id="scen-again" style="width:100%;margin-top:12px">同じ条件でもう10問</button>
+      <button class="btn" id="scen-change" style="width:100%;margin-top:8px">条件を変える</button>
       <button class="btn" id="scen-back-home" style="width:100%;margin-top:8px">ホームに戻る</button>
       <p class="note" style="margin-top:10px">成績はホームの「判断力」に反映されています。</p>
     </div>`;
-  $('#scen-again').addEventListener('click', startScenarioSession);
+  $('#scen-again').addEventListener('click', () => startScenarioSession());
+  $('#scen-change').addEventListener('click', renderScenarioSetup);
   $('#scen-back-home').addEventListener('click', () => showTab('home'));
   $('#view-training').scrollTop = 0;
 }

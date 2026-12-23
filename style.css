@@ -631,7 +631,19 @@ body:has(#view-training:not([hidden])) #appbar{display:none}
 .scen-answer-head .rt{font-weight:900;font-size:16px}
 .scen-answer-head .ro{font-size:14px;color:var(--gold2);font-weight:800}
 .scen-reason{font-size:15px;line-height:1.65;margin:12px 0 8px}
+.scen-setup .field{margin-top:16px}
+.scen-opt-grid{display:grid;gap:8px}
+.scen-opt-grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.scen-opt{min-height:56px;border-radius:14px;padding:8px 4px;background:var(--surface2);
+  border:1px solid var(--line-soft);color:var(--text);font-size:15px;font-weight:800;line-height:1.3;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.scen-opt small{font-size:11px;font-weight:700;color:var(--sub)}
+.scen-opt.active{background:linear-gradient(180deg,#f0c24e,#c2911f);color:#221a04;border-color:transparent;
+  box-shadow:0 8px 18px rgba(0,0,0,.4)}
+.scen-opt.active small{color:#5a4a12}
+.scen-opt:active{filter:brightness(1.15)}
 @media (max-width:380px){
+  .scen-opt{font-size:14px;min-height:52px}
   .scen-choice{font-size:14px;min-height:60px}
   .scen-hero-cards .pcard{width:50px;height:70px}
   .scen-pot{font-size:14px}
