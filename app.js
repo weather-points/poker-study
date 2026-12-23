@@ -891,6 +891,7 @@ function finishHand(winners, desc, winsMap) {
       const champ = G.players.find(p => p.stack > 0);
       if (champ) champ.bustRank = 1;
     }
+    if (G.ranked && G.players[0].bustRank) applyRankedPoints();
   }
   const net = heroWon - hero.committed;
   logLine(winners.includes(hero) ? `あなたが${fmt(heroWon)}獲得` : `${winners.map(w => w.name).join('・')}が獲得`);
@@ -1089,23 +1090,29 @@ setInterval(watchdogTick, 600);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) watchdogTick();
 });
+
+function applyRankedPoints() {
+  if (!G.ranked || G.rankApplied) return G.rankResult || null;
+  const alive = G.players.filter(p => p.stack > 0).length;
+  const placement = G.players[0].bustRank || (G.players[0].stack > 0 ? alive : alive + 1);
+  const delta = RANK_POINTS[Math.min(5, placement - 1)];
+  const st = rankState();
+  const before = rankTier(st.points);
+  st.points = Math.max(0, st.points + delta);
+  st.games++; if (placement === 1) st.wins++;
+  store.set('rank', st);
+  G.rankApplied = true;
+  G.rankResult = { placement, delta, points: st.points, before, after: rankTier(st.points) };
+  return G.rankResult;
+}
 function endSession(title) {
   clearTimeout(G.timer);
   G.sessionOver = true;
   let rankLine = '';
-  if (G.ranked && !G.rankApplied) {
-    G.rankApplied = true;
-    const alive = G.players.filter(p => p.stack > 0).length;
-    const placement = G.players[0].stack > 0 ? alive : alive + 1;
-    const delta = RANK_POINTS[Math.min(5, placement - 1)];
-    const st = rankState();
-    const before = rankTier(st.points);
-    st.points = Math.max(0, st.points + delta);
-    st.games++; if (placement === 1) st.wins++;
-    store.set('rank', st);
-    const after = rankTier(st.points);
-    rankLine = `<div class="result-hero"><div class="rh-num">${placement}位　${delta >= 0 ? '+' : ''}${delta}pt</div>
-      <div class="note">${RANKS[after].name} ${st.points}pt${after > before ? '　ランクアップ！' : after < before ? '　ランクダウン…' : ''}</div></div>`;
+  if (G.ranked) {
+    const r = applyRankedPoints();
+    if (r) rankLine = `<div class="result-hero"><div class="rh-num">${r.placement}位　${r.delta >= 0 ? '+' : ''}${r.delta}pt</div>
+      <div class="note">${RANKS[r.after].name} ${r.points}pt${r.after > r.before ? '　ランクアップ！' : r.after < r.before ? '　ランクダウン…' : ''}</div></div>`;
   }
   const s = G.stats;
   const hero = G.players[0];
